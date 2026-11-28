@@ -133,6 +133,8 @@ export function updatesDeshacer(base, cuadro, key) {
     if (m.ronda < totalRondas(cuadro.tamano)) {
       const s = siguiente(m.ronda, m.pos);
       upd[`${base}/partidos/${clave(s.ronda, s.pos)}/${s.lado}`] = null;
+      // El partido siguiente pierde un lado: sus votos ya no valen (podría ganar el otro)
+      upd[`${votosBase(base)}/${clave(s.ronda, s.pos)}`] = null;
     } else {
       upd[`${base}/campeon`] = null;
     }
@@ -173,7 +175,7 @@ export function ladoEditable(cuadro, key, lado) {
 export function updatesReemplazarLado(base, cuadro, key, lado, nuevo) {
   if (!ladoEditable(cuadro, key, lado)) throw new Error(`No se puede cambiar el lado ${lado.toUpperCase()} de ${key}`);
   const m = cuadro.partidos[key];
-  const upd = { [`${base}/partidos/${key}/${lado}`]: nuevo };
+  const upd = { [`${base}/partidos/${key}/${lado}`]: nuevo, [`${votosBase(base)}/${key}`]: null };
   const origen = partidoOrigen(m.ronda, m.pos, lado);
   if (origen) {
     const o = cuadro.partidos[origen];
@@ -230,6 +232,28 @@ export function partidosJugables(cuadro) {
     .map(([key, m]) => ({ key, ...m }))
     .filter(m => m.estado !== 'terminado' && m.a?.nombre && m.b?.nombre)
     .sort((x, y) => cmp(prog(x), prog(y)) || x.ronda - y.ronda || x.pos - y.pos);
+}
+
+// ─── VOTOS (pronósticos del público) ─────────────────────────────────────────
+// Esquema: /votos/{campId}/{catId}/{key}/{uid}: "a" | "b"   (uid de Firebase Anonymous Auth)
+// Un voto por uid y partido; se puede cambiar mientras el partido esté "pendiente".
+
+// "cuadros/{camp}/{cat}" → "votos/{camp}/{cat}"
+export const votosBase = base => base.replace(/^cuadros\//, 'votos/');
+
+// ¿Se puede votar este partido? (mismo criterio que database.rules.json)
+export function votable(m) {
+  return (m?.estado || 'pendiente') === 'pendiente' && m.walkover !== 'bye'
+    && !!m.a?.nombre && !!m.b?.nombre;
+}
+
+// { uid: "a"|"b" } → { a, b, total, pctA, pctB }
+export function contarVotos(votosPartido) {
+  const vals = Object.values(votosPartido || {});
+  const a = vals.filter(v => v === 'a').length, b = vals.filter(v => v === 'b').length;
+  const total = a + b;
+  const pctA = total ? Math.round(a * 100 / total) : 0;
+  return { a, b, total, pctA, pctB: total ? 100 - pctA : 0 };
 }
 
 // ─── PROGRAMACIÓN (fecha/hora) ────────────────────────────────────────────────

@@ -48,6 +48,22 @@
       }
     },
 
+    "votos": {
+      ".read": true,
+      "$campId": {
+        "$catId": {
+          ".write": "!newData.exists()",
+          "$key": {
+            ".write": "!newData.exists()",
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && root.child('cuadros/' + $campId + '/' + $catId + '/partidos/' + $key + '/estado').val() === 'pendiente' && root.child('cuadros/' + $campId + '/' + $catId + '/partidos/' + $key + '/a/nombre').exists() && root.child('cuadros/' + $campId + '/' + $catId + '/partidos/' + $key + '/b/nombre').exists()",
+              ".validate": "newData.val() === 'a' || newData.val() === 'b'"
+            }
+          }
+        }
+      }
+    },
+
     "config": {
       ".read": true,
       ".write": true
