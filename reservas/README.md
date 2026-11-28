@@ -40,10 +40,11 @@ reservas/
 
 ## Puesta en marcha (una vez)
 
-1. **Crear el sitio de hosting** (el ID es único en todo Firebase; si `scoreview-reservas` está
-   tomado, usa otro y cámbialo también en `.firebaserc`):
+1. **Sitio de hosting**: se usa `reservas-admin` (ya creado en el proyecto). Si se cambia por otro,
+   créalo y apunta el target a él:
    ```bash
-   firebase hosting:sites:create scoreview-reservas
+   firebase hosting:sites:create <sitio>
+   firebase target:apply hosting reservas <sitio>
    ```
 2. **Activar Email/Password** en Firebase Console → Authentication → Sign-in method.
 3. **Publicar reglas y crear el club**:
@@ -67,7 +68,7 @@ reservas/
    ```bash
    firebase deploy --only hosting:reservas
    ```
-   Admin de Bluepadel: `https://scoreview-reservas.web.app/bluepadel/admin`
+   Admin de Bluepadel: `https://reservas-admin.web.app/bluepadel/admin`
 
 ## Agregar otro club
 
