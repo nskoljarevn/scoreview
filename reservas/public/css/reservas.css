@@ -1,0 +1,205 @@
+:root {
+  --acento:     #1a4fa0;   /* se reemplaza por el color del club */
+  --acento-bg:  color-mix(in srgb, var(--acento) 10%, white);
+
+  --bg:       #f3f3f1;
+  --surface:  #ffffff;
+  --surface2: #ecece8;
+  --border:   #d6d6d0;
+  --border2:  #b5b5ad;
+  --text:     #141414;
+  --text2:    #45453f;
+  --muted:    #7a7a72;
+  --rojo:     #b3261e;
+  --rojo-bg:  #fdecea;
+
+  /* Colores por tipo de bloque */
+  --t-reserva:    #1a7a3c;  --t-reserva-bg:    #e6f4ea;
+  --t-clase:      #1a4fa0;  --t-clase-bg:      #e7eefa;
+  --t-torneo:     #8a5a00;  --t-torneo-bg:     #fff4dc;
+  --t-mantencion: #6b4c9a;  --t-mantencion-bg: #f0eafa;
+  --t-bloqueado:  #555550;  --t-bloqueado-bg:  #e4e4df;
+
+  --radio: 10px;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; display: flex; flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+.oculto { display: none !important; }
+
+/* ── Barra superior ───────────────────────────────────────────── */
+header.barra {
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 18px; height: 58px;
+  background: var(--surface); border-bottom: 2px solid var(--border);
+  position: sticky; top: 0; z-index: 20;
+}
+.club-nombre { font-weight: 700; font-size: 1.1rem; letter-spacing: .2px; }
+.club-nombre::before {
+  content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--acento); margin-right: 9px; vertical-align: 1px;
+}
+.barra .espacio { flex: 1; }
+.usuario { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+
+.tabs { display: flex; gap: 4px; }
+.tab {
+  padding: 7px 14px; border-radius: 8px; border: 2px solid transparent;
+  background: none; cursor: pointer; font-weight: 600; color: var(--muted); font-size: .9rem;
+}
+.tab[aria-selected="true"] { color: var(--acento); background: var(--acento-bg); }
+
+/* ── Botones y campos ─────────────────────────────────────────── */
+.btn {
+  padding: 9px 16px; border-radius: 8px; border: 2px solid var(--border);
+  background: var(--surface); cursor: pointer; font-weight: 600; font-size: .9rem;
+  transition: border-color .15s, background .15s;
+}
+.btn:hover { border-color: var(--border2); }
+.btn.primario { background: var(--acento); border-color: var(--acento); color: #fff; }
+.btn.primario:hover { filter: brightness(1.08); }
+.btn.peligro { color: var(--rojo); border-color: color-mix(in srgb, var(--rojo) 35%, white); }
+.btn.peligro:hover { background: var(--rojo-bg); }
+.btn.chico { padding: 5px 10px; font-size: .8rem; }
+.btn:disabled { opacity: .5; cursor: default; }
+
+label.campo { display: flex; flex-direction: column; gap: 5px; font-size: .78rem; font-weight: 600; color: var(--text2); }
+.campo input, .campo select, .campo textarea {
+  width: 100%; min-width: 0;
+  padding: 9px 11px; border: 2px solid var(--border); border-radius: 8px;
+  background: var(--surface); font-size: .95rem; font-weight: 400; color: var(--text);
+}
+.campo input:focus, .campo select:focus, .campo textarea:focus { outline: none; border-color: var(--acento); }
+.campo small { font-weight: 400; color: var(--muted); }
+
+.msg { font-size: .85rem; min-height: 1.2em; }
+.msg.error { color: var(--rojo); }
+.msg.ok { color: var(--t-reserva); }
+
+/* ── Pantallas centradas (login, sin permiso) ─────────────────── */
+.centro { flex: 1; display: grid; place-items: center; padding: 24px; }
+.tarjeta {
+  width: 100%; max-width: 380px; background: var(--surface);
+  border: 2px solid var(--border); border-radius: 14px; padding: 26px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.tarjeta h1 { font-size: 1.25rem; }
+.tarjeta p { color: var(--text2); font-size: .92rem; line-height: 1.45; }
+.tarjeta code { font-family: var(--mono); font-size: .8rem; background: var(--surface2); padding: 2px 6px; border-radius: 5px; word-break: break-all; }
+.link { background: none; border: none; color: var(--acento); cursor: pointer; font-size: .85rem; text-align: left; }
+
+/* ── Agenda ───────────────────────────────────────────────────── */
+main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 18px; }
+.nav-fecha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.nav-fecha h2 { font-size: 1.15rem; margin-right: auto; }
+.nav-fecha h2::first-letter { text-transform: uppercase; }
+.nav-fecha input[type=date] { padding: 7px 9px; border: 2px solid var(--border); border-radius: 8px; background: var(--surface); }
+
+.leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 12px; font-size: .78rem; color: var(--text2); }
+.leyenda span::before {
+  content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px;
+  margin-right: 6px; vertical-align: -1px; background: var(--c);
+}
+
+.grilla-scroll { overflow-x: auto; border: 2px solid var(--border); border-radius: var(--radio); background: var(--surface); }
+.grilla { display: grid; min-width: max-content; --col-min: 150px; }
+.grilla > div { border-bottom: 1px solid var(--surface2); border-right: 1px solid var(--surface2); }
+.cab {
+  position: sticky; top: 0; background: var(--surface); z-index: 2;
+  padding: 10px 12px; font-weight: 700; font-size: .88rem; border-bottom: 2px solid var(--border) !important;
+}
+.hora {
+  padding: 10px 12px; font-family: var(--mono); font-size: .78rem; color: var(--text2);
+  position: sticky; left: 0; background: var(--surface); z-index: 1; white-space: nowrap;
+}
+.hora small { display: block; color: var(--muted); font-size: .68rem; }
+.hora.fuera { color: var(--t-torneo); }
+
+.celda { padding: 4px; min-width: 0; }
+.celda button {
+  width: 100%; height: 100%; min-height: 52px; border-radius: 8px; cursor: pointer;
+  border: 2px dashed var(--border); background: transparent; text-align: left;
+  padding: 7px 9px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  transition: border-color .12s, background .12s;
+}
+.celda button:hover { border-color: var(--acento); background: var(--acento-bg); }
+.celda button .libre { color: var(--muted); font-size: .78rem; }
+.celda button.ocupado { border-style: solid; border-color: var(--c); background: var(--cbg); }
+.celda button .tipo { font-size: .68rem; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--c); }
+.celda button .titulo { font-size: .86rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.celda button .quien { font-size: .74rem; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.celda button .serie { font-size: .68rem; color: var(--muted); }
+
+.vacio { padding: 30px; text-align: center; color: var(--muted); }
+
+/* ── Editor (dialog) ──────────────────────────────────────────── */
+dialog {
+  border: none; border-radius: 14px; padding: 0; width: min(460px, calc(100vw - 24px));
+  margin: auto; box-shadow: 0 20px 60px rgba(0,0,0,.25);
+}
+dialog::backdrop { background: rgba(20,20,20,.45); }
+.editor { display: flex; flex-direction: column; gap: 14px; padding: 22px; }
+.editor h3 { font-size: 1.1rem; }
+.editor .sub { font-family: var(--mono); font-size: .78rem; color: var(--muted); margin-top: 4px; }
+.tipos { display: flex; flex-wrap: wrap; gap: 6px; }
+.tipos label {
+  padding: 6px 11px; border-radius: 999px; border: 2px solid var(--border);
+  font-size: .82rem; font-weight: 600; cursor: pointer; color: var(--text2);
+}
+.tipos input { display: none; }
+.tipos label:has(input:checked) { border-color: var(--c); background: var(--cbg); color: var(--c); }
+.fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grupo-detalle { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: var(--surface2); }
+.grupo-detalle .nota { font-size: .74rem; color: var(--muted); }
+.repetir { display: flex; align-items: center; gap: 8px; font-size: .88rem; flex-wrap: wrap; }
+.repetir input[type=number] { width: 64px; padding: 5px 7px; border: 2px solid var(--border); border-radius: 7px; }
+.acciones { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.acciones .izq { margin-right: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ── Configuración del club ───────────────────────────────────── */
+.panel { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radio); padding: 20px; margin-bottom: 18px; }
+.panel h2 { font-size: 1.05rem; margin-bottom: 14px; }
+.form-club { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.tabla-canchas { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.tabla-canchas th { text-align: left; font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; padding: 6px 8px; }
+.tabla-canchas td { padding: 6px 8px; border-top: 1px solid var(--surface2); }
+.tabla-canchas input[type=text], .tabla-canchas input[type=number] {
+  min-width: 0; padding: 6px 8px; border: 2px solid var(--border); border-radius: 7px; width: 100%;
+}
+.tabla-canchas input[type=number] { width: 70px; }
+.tabla-canchas code { font-family: var(--mono); font-size: .75rem; color: var(--muted); }
+.agregar-cancha { display: flex; gap: 8px; margin-top: 12px; }
+.agregar-cancha input { flex: 1; padding: 8px 10px; border: 2px solid var(--border); border-radius: 8px; }
+
+/* ── Índice ───────────────────────────────────────────────────── */
+.lista-clubes { display: flex; flex-direction: column; gap: 8px; }
+.lista-clubes a {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 14px; border: 2px solid var(--border); border-radius: 10px;
+  text-decoration: none; color: var(--text); font-weight: 600;
+}
+.lista-clubes a:hover { border-color: var(--acento); background: var(--acento-bg); }
+.lista-clubes small { color: var(--muted); font-weight: 400; font-family: var(--mono); font-size: .75rem; }
+
+@media (max-width: 640px) {
+  header.barra { padding: 0 12px; gap: 8px; }
+  .usuario { display: none; }
+  main { padding: 12px; }
+  .grilla { --col-min: 96px; min-width: 0; }
+  .nav-fecha h2 { flex-basis: 100%; }
+  .hora { padding: 8px 6px; font-size: .72rem; }
+  .celda { padding: 3px; }
+  .celda button { padding: 6px; min-height: 48px; }
+  .celda button .titulo { font-size: .78rem; }
+  .celda button .tipo { font-size: .6rem; letter-spacing: .3px; }
+  .fila2 { grid-template-columns: 1fr; }
+}
+
+.campo input[type=color] { height: 42px; padding: 4px; cursor: pointer; }

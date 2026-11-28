@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Administración · Reservas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/reservas.css">
+</head>
+<body>
+
+<header class="barra">
+  <span class="club-nombre" id="club-nombre">Reservas</span>
+  <nav class="tabs oculto" id="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true"  data-vista="agenda">Agenda</button>
+    <button class="tab" role="tab" aria-selected="false" data-vista="club">Club</button>
+  </nav>
+  <span class="espacio"></span>
+  <span class="usuario" id="usuario"></span>
+  <button class="btn chico oculto" id="btn-salir">Salir</button>
+</header>
+
+<!-- Cargando -->
+<div class="centro" id="pantalla-cargando"><p class="usuario">Cargando…</p></div>
+
+<!-- Mensaje (club inexistente, sin permiso) -->
+<div class="centro oculto" id="pantalla-mensaje">
+  <div class="tarjeta" id="mensaje-contenido"></div>
+</div>
+
+<!-- Login -->
+<div class="centro oculto" id="pantalla-login">
+  <form class="tarjeta" id="form-login">
+    <h1>Ingreso administradores</h1>
+    <label class="campo">Correo
+      <input type="email" id="in-email" autocomplete="username" required>
+    </label>
+    <label class="campo">Contraseña
+      <input type="password" id="in-pass" autocomplete="current-password" required>
+    </label>
+    <div class="msg error" id="msg-login"></div>
+    <button class="btn primario" type="submit">Ingresar</button>
+    <button class="link" type="button" id="btn-olvide">Olvidé mi contraseña</button>
+  </form>
+</div>
+
+<!-- Agenda -->
+<main class="oculto" id="vista-agenda">
+  <div class="nav-fecha">
+    <h2 id="titulo-fecha"></h2>
+    <button class="btn chico" id="btn-ant" aria-label="Día anterior">←</button>
+    <button class="btn chico" id="btn-hoy">Hoy</button>
+    <button class="btn chico" id="btn-sig" aria-label="Día siguiente">→</button>
+    <input type="date" id="in-fecha" aria-label="Fecha">
+  </div>
+  <div class="leyenda" id="leyenda"></div>
+  <div class="grilla-scroll"><div class="grilla" id="grilla"></div></div>
+</main>
+
+<!-- Configuración del club -->
+<main class="oculto" id="vista-club">
+  <section class="panel">
+    <h2>Datos y horario</h2>
+    <form class="form-club" id="form-club">
+      <label class="campo">Nombre <input type="text" id="cfg-nombre" maxlength="80" required></label>
+      <label class="campo">Color <input type="color" id="cfg-color"></label>
+      <label class="campo">Apertura <input type="time" id="cfg-apertura" step="900" required></label>
+      <label class="campo">Cierre <input type="time" id="cfg-cierre" step="900" required>
+        <small>Usa 23:59 para cerrar a medianoche</small></label>
+      <label class="campo">Duración del bloque (min)
+        <input type="number" id="cfg-duracion" min="15" max="240" step="15" required></label>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Canchas</h2>
+    <table class="tabla-canchas">
+      <thead><tr><th>Nombre</th><th>Orden</th><th>Activa</th><th>ID</th></tr></thead>
+      <tbody id="tbody-canchas"></tbody>
+    </table>
+    <div class="agregar-cancha">
+      <input type="text" id="nueva-cancha" placeholder="Nombre de la nueva cancha" maxlength="40">
+      <button class="btn chico" type="button" id="btn-agregar-cancha">Agregar</button>
+    </div>
+  </section>
+
+  <div class="acciones">
+    <span class="msg" id="msg-club"></span>
+    <button class="btn primario" id="btn-guardar-club">Guardar cambios</button>
+  </div>
+</main>
+
+<!-- Editor de bloque -->
+<dialog id="dlg-bloque">
+  <form class="editor" id="form-bloque" method="dialog">
+    <div>
+      <h3 id="ed-titulo">Bloque</h3>
+      <p class="sub" id="ed-sub"></p>
+    </div>
+
+    <div class="tipos" id="ed-tipos"></div>
+
+    <label class="campo">Título <small>Visible públicamente. No pongas datos personales acá.</small>
+      <input type="text" id="ed-texto" maxlength="80" placeholder="Ej: Clase avanzados, Americano viernes">
+    </label>
+
+    <div class="grupo-detalle" id="ed-detalle">
+      <div class="fila2">
+        <label class="campo">Nombre <input type="text" id="ed-nombre" maxlength="80" autocomplete="off"></label>
+        <label class="campo">Teléfono <input type="tel" id="ed-telefono" maxlength="30" autocomplete="off"></label>
+      </div>
+      <label class="campo">Correo <input type="email" id="ed-email" maxlength="120" autocomplete="off"></label>
+      <label class="campo">Notas <textarea id="ed-notas" rows="2" maxlength="500"></textarea></label>
+      <p class="nota">Solo lo ven los administradores del club.</p>
+    </div>
+
+    <div class="repetir" id="ed-repetir">
+      <label><input type="checkbox" id="ed-repetir-chk"> Repetir semanalmente</label>
+      <span id="ed-repetir-n-wrap" class="oculto">durante <input type="number" id="ed-repetir-n" min="1" max="26" value="4"> semanas más</span>
+    </div>
+
+    <div class="msg error" id="msg-bloque"></div>
+
+    <div class="acciones">
+      <div class="izq">
+        <button class="btn peligro oculto" type="button" id="btn-liberar">Liberar</button>
+        <button class="btn peligro oculto" type="button" id="btn-liberar-serie">Liberar serie</button>
+      </div>
+      <button class="btn" type="button" id="btn-cancelar">Cancelar</button>
+      <button class="btn primario" type="submit" id="btn-guardar">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="/js/admin.js"></script>
+</body>
+</html>

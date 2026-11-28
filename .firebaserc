@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "scoreview-bfd7a"
+  },
+  "targets": {
+    "scoreview-bfd7a": {
+      "hosting": {
+        "marcadores": [
+          "scoreview-bfd7a"
+        ],
+        "reservas": [
+          "scoreview-reservas"
+        ]
+      }
+    }
   }
 }

@@ -1,0 +1,15 @@
+{
+  "nombre": "Bluepadel",
+  "color": "#1565c0",
+  "config": {
+    "apertura": "08:00",
+    "cierre": "23:00",
+    "duracionMin": 90,
+    "zonaHoraria": "America/Santiago"
+  },
+  "canchas": {
+    "cancha_1": { "nombre": "Cancha 1", "orden": 1, "activa": true },
+    "cancha_2": { "nombre": "Cancha 2", "orden": 2, "activa": true },
+    "cancha_3": { "nombre": "Cancha 3", "orden": 3, "activa": true }
+  }
+}
