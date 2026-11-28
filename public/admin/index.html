@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Administración · Marcador Tenis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --green:    #1a7a3c;
+            --green-bg: #e8f5ed;
+            --yellow:   #8a6200;
+            --yellow-bg:#fff8e1;
+            --red:      #c0180e;
+            --red-bg:   #fdecea;
+            --blue:     #1a4fa0;
+            --blue-bg:  #e8eefa;
+
+            --bg:       #f0f0f0;
+            --surface:  #ffffff;
+            --surface2: #e8e8e8;
+            --border:   #cccccc;
+            --border2:  #b0b0b0;
+            --text:     #111111;
+            --text2:    #444444;
+            --muted:    #777777;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ══ NAV ══ */
+        nav {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; height: 62px; gap: 10px;
+            background: var(--surface);
+            border-bottom: 2px solid var(--border);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .logo-link { text-decoration: none; }
+        .logo {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.7rem;
+            letter-spacing: 3px; color: var(--green);
+        }
+        .logo span { color: var(--text); }
+        .nav-links { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+        .nav-link {
+            padding: 9px 16px; border-radius: 8px;
+            border: 2px solid var(--border); background: transparent;
+            color: var(--muted); text-decoration: none;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+            font-weight: 700; letter-spacing: 1px; cursor: pointer;
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .nav-link:hover { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+
+        /* ══ LAYOUT ══ */
+        .admin-container {
+            flex: 1; width: 100%; max-width: 980px;
+            margin: 0 auto; padding: 22px 20px 32px;
+            display: grid; grid-template-columns: 340px 1fr; gap: 20px;
+            align-items: start;
+        }
+        .admin-title {
+            grid-column: 1 / -1;
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.7rem;
+            letter-spacing: 4px; color: var(--text);
+        }
+        .panel {
+            background: var(--surface); border: 2px solid var(--border);
+            border-radius: 14px; padding: 22px 20px;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+        }
+        /* Sin sticky: con la sección de categorías debajo, el formulario quedaba
+           fijo y tapaba el resto de la página al desplazarse. */
+        .panel-form { position: static; }
+        .panel-title {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem;
+            letter-spacing: 3px; color: var(--green); margin-bottom: 16px;
+        }
+        .panel-form.editando { border-color: var(--blue); }
+        .panel-form.editando .panel-title { color: var(--blue); }
+
+        /* ══ FORM ══ */
+        .campo { margin-bottom: 14px; }
+        .campo label {
+            display: block; font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.7rem; letter-spacing: 2px; color: var(--text2);
+            text-transform: uppercase; margin-bottom: 6px; font-weight: 700;
+        }
+        .campo input {
+            width: 100%; padding: 13px 14px; border-radius: 9px;
+            border: 2px solid var(--border); background: var(--bg); color: var(--text);
+            font-size: 1rem; font-family: 'IBM Plex Sans', sans-serif;
+            transition: border-color 0.2s;
+        }
+        .campo input:focus { outline: none; border-color: var(--green); }
+        .campo select {
+            width: 100%; padding: 13px 14px; border-radius: 9px;
+            border: 2px solid var(--border); background: var(--bg); color: var(--text);
+            font-size: 1rem; font-family: 'IBM Plex Sans', sans-serif;
+        }
+        .campo select:focus { outline: none; border-color: var(--green); }
+        .admin-title.seccion { margin-top: 18px; }
+        #panel-form-cat.editando { border-color: var(--blue); }
+        #panel-form-cat.editando .panel-title { color: var(--blue); }
+        #panel-form-cat.editando .btn-primary { background: var(--blue); }
+        #panel-form-cat.editando .btn-secondary { display: block; }
+        #lista-categorias { display: flex; flex-direction: column; gap: 8px; }
+        .cat-inactiva { opacity: 0.55; }
+
+        /* ══ CAMPEONATOS ══ */
+        #panel-form-camp.editando { border-color: var(--blue); }
+        #panel-form-camp.editando .panel-title { color: var(--blue); }
+        #panel-form-camp.editando .btn-primary { background: var(--blue); }
+        #panel-form-camp.editando .btn-secondary { display: block; }
+        #lista-campeonatos { display: flex; flex-direction: column; gap: 8px; }
+        .dos-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .checks-cat {
+            display: flex; flex-direction: column; gap: 6px;
+            max-height: 220px; overflow-y: auto;
+            padding: 10px 12px; border: 2px solid var(--border); border-radius: 9px; background: var(--bg);
+        }
+        .checks-cat label {
+            display: flex; align-items: center; gap: 8px; margin: 0;
+            font-family: 'IBM Plex Sans', sans-serif; font-size: 0.92rem;
+            letter-spacing: 0; text-transform: none; font-weight: 600; color: var(--text);
+        }
+        .checks-cat .sin-cats { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: var(--muted); }
+        .estado-tag {
+            display: inline-block; padding: 2px 8px; border-radius: 6px; margin-right: 6px;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.64rem; font-weight: 700; letter-spacing: 1px;
+        }
+        .estado-borrador   { background: var(--surface2); color: var(--text2); }
+        .estado-en_curso   { background: var(--green-bg); color: var(--green); }
+        .estado-finalizado { background: var(--yellow-bg); color: var(--yellow); }
+        .camp-cats { font-size: 0.8rem; color: var(--text2); margin-top: 4px; overflow-wrap: anywhere; }
+        .campo input::placeholder { color: var(--muted); }
+
+        .btn-primary {
+            width: 100%; padding: 15px; background: var(--green); color: #fff;
+            border: none; border-radius: 10px; cursor: pointer;
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.25rem; letter-spacing: 3px;
+            transition: opacity 0.2s;
+        }
+        .btn-primary:disabled { opacity: 0.5; cursor: wait; }
+        .editando .btn-primary { background: var(--blue); }
+        .btn-secondary {
+            width: 100%; padding: 12px; margin-top: 10px;
+            border: 2px solid var(--border); border-radius: 9px;
+            background: transparent; color: var(--muted); cursor: pointer;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+            font-weight: 700; letter-spacing: 1px; display: none;
+        }
+        .editando .btn-secondary { display: block; }
+        .btn-secondary:hover { color: var(--text); border-color: var(--border2); }
+
+        .form-msg {
+            margin-top: 12px; min-height: 1.2em;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem;
+            font-weight: 700; letter-spacing: 1px;
+        }
+        .form-msg.ok    { color: var(--green); }
+        .form-msg.error { color: var(--red); }
+
+        /* ══ LISTA ══ */
+        .list-header {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+        }
+        .list-count {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem;
+            font-weight: 700; color: var(--muted); letter-spacing: 1px;
+        }
+        #buscar {
+            width: 100%; padding: 11px 14px; border-radius: 9px; margin-bottom: 14px;
+            border: 2px solid var(--border); background: var(--bg); color: var(--text);
+            font-size: 0.95rem; font-family: 'IBM Plex Sans', sans-serif;
+        }
+        #buscar:focus { outline: none; border-color: var(--green); }
+
+        #lista-jugadores { display: flex; flex-direction: column; gap: 8px; }
+        .jugador-item {
+            display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px;
+            padding: 11px 14px; border: 2px solid var(--border); border-radius: 10px;
+            background: var(--surface);
+        }
+        .jugador-item.seleccionado { border-color: var(--blue); background: var(--blue-bg); }
+        .j-nombre { font-weight: 700; font-size: 0.98rem; color: var(--text); overflow-wrap: anywhere; }
+        .j-nombre .j-apellido { text-transform: uppercase; }
+        .j-club {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem;
+            font-weight: 700; letter-spacing: 1px; color: var(--green); margin-top: 3px;
+            overflow-wrap: anywhere;
+        }
+        .j-club.sin-club { color: var(--muted); }
+        .j-acciones { display: flex; gap: 6px; }
+        .btn-mini {
+            padding: 8px 10px; border-radius: 7px; background: transparent; cursor: pointer;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem;
+            font-weight: 700; letter-spacing: 1px; transition: all 0.2s;
+        }
+        .btn-editar   { border: 2px solid var(--blue); color: var(--blue); }
+        .btn-editar:hover { background: var(--blue-bg); }
+        .btn-eliminar { border: 2px solid var(--red);  color: var(--red); }
+        .btn-eliminar:hover { background: var(--red-bg); }
+
+        .lista-vacia {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; font-weight: 700;
+            letter-spacing: 2px; color: var(--muted); text-align: center; padding: 28px 8px;
+        }
+
+        /* ══ PIN ══ */
+        #pin-overlay {
+            position: fixed; inset: 0; z-index: 400; background: var(--bg);
+            display: flex; justify-content: center; align-items: center; padding: 24px;
+        }
+        #pin-overlay.oculto { display: none; }
+        .pin-card {
+            background: var(--surface); border: 2px solid var(--border);
+            border-radius: 18px; width: 100%; max-width: 340px;
+            padding: 30px; text-align: center;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+        }
+        .pin-card h3 {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem;
+            letter-spacing: 3px; color: var(--text); margin-bottom: 6px;
+        }
+        .pin-card p {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+            color: var(--muted); letter-spacing: 1px; margin-bottom: 20px; font-weight: 700;
+        }
+        #pin-input {
+            width: 100%; padding: 16px; text-align: center;
+            font-family: 'IBM Plex Mono', monospace; font-size: 2rem;
+            font-weight: 700; letter-spacing: 8px;
+            border: 2px solid var(--border); border-radius: 10px;
+            background: var(--bg); color: var(--text); margin-bottom: 16px;
+        }
+        #pin-input:focus { outline: none; border-color: var(--green); }
+        #pin-error {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+            color: var(--red); font-weight: 700; letter-spacing: 1px;
+            margin-bottom: 12px; display: none;
+        }
+
+        @media (max-width: 760px) {
+            .admin-container { grid-template-columns: 1fr; padding: 18px 14px 24px; }
+            .admin-title { font-size: 1.4rem; letter-spacing: 3px; }
+            .panel-form { position: static; }
+            .nav-link { padding: 8px 10px; font-size: 0.68rem; }
+            .logo { font-size: 1.4rem; }
+        }
+        @media (max-width: 420px) {
+            .jugador-item { grid-template-columns: 1fr; }
+            .j-acciones .btn-mini { flex: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ══ PIN ══ -->
+<div id="pin-overlay">
+    <form class="pin-card" id="pin-form">
+        <h3>🔒 ADMINISTRACIÓN</h3>
+        <p>INGRESA EL PIN DE ADMINISTRADOR</p>
+        <input type="password" id="pin-input" maxlength="4" placeholder="····" inputmode="numeric" autocomplete="off">
+        <div id="pin-error">PIN INCORRECTO. INTENTA DE NUEVO.</div>
+        <button type="submit" class="btn-primary">ENTRAR</button>
+    </form>
+</div>
+
+<nav>
+    <a href="/" class="logo-link" aria-label="Ir al monitor principal">
+        <div class="logo">TENIS<span>CLUB</span></div>
+    </a>
+    <div class="nav-links">
+        <a href="/admin/jugadores.html" class="nav-link">JUGADORES</a>
+        <a href="/admin/cuadros.html" class="nav-link">CUADROS</a>
+        <a href="/admin.html" class="nav-link">HISTORIAL</a>
+        <a href="/" class="nav-link">← MONITOR</a>
+    </div>
+</nav>
+
+<main class="admin-container">
+    <h1 class="admin-title">CATEGORÍAS</h1>
+
+    <!-- Formulario categorías -->
+    <section class="panel" id="panel-form-cat">
+        <div class="panel-title" id="form-titulo-cat">+ NUEVA CATEGORÍA</div>
+        <form id="form-categoria" autocomplete="off">
+            <div class="campo">
+                <label for="in-cat-nombre">Nombre</label>
+                <input type="text" id="in-cat-nombre" placeholder="Ej: Varones 2da" required maxlength="60">
+            </div>
+            <div class="campo">
+                <label for="in-cat-modalidad">Modalidad</label>
+                <select id="in-cat-modalidad">
+                    <option value="singles">Singles</option>
+                    <option value="dobles">Dobles</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="in-cat-orden">Orden (para listas)</label>
+                <input type="number" id="in-cat-orden" placeholder="Ej: 10" step="1">
+            </div>
+            <div class="campo">
+                <label for="in-cat-elo">ELO base (opcional)</label>
+                <input type="number" id="in-cat-elo" placeholder="Ej: 1ª 1800 · 2ª 1650 · 3ª 1500 · 4ª 1350" step="10" min="100">
+            </div>
+            <div class="campo">
+                <label><input type="checkbox" id="in-cat-activa" checked style="width:auto;margin-right:8px;">Activa</label>
+            </div>
+            <button type="submit" class="btn-primary" id="btn-guardar-cat">GUARDAR CATEGORÍA</button>
+            <button type="button" class="btn-secondary" id="btn-cancelar-cat">CANCELAR EDICIÓN</button>
+            <div class="form-msg" id="form-msg-cat"></div>
+        </form>
+    </section>
+
+    <!-- Listado categorías -->
+    <section class="panel">
+        <div class="list-header">
+            <div class="panel-title" style="margin-bottom:0">CATEGORÍAS</div>
+            <div class="list-count" id="list-count-cat"></div>
+        </div>
+        <div id="lista-categorias">
+            <div class="lista-vacia">CARGANDO…</div>
+        </div>
+    </section>
+
+    <h1 class="admin-title seccion">CAMPEONATOS</h1>
+
+    <!-- Formulario campeonatos -->
+    <section class="panel" id="panel-form-camp">
+        <div class="panel-title" id="form-titulo-camp">+ NUEVO CAMPEONATO</div>
+        <form id="form-campeonato" autocomplete="off">
+            <div class="campo">
+                <label for="in-camp-nombre">Nombre</label>
+                <input type="text" id="in-camp-nombre" placeholder="Ej: Apertura 2026" required maxlength="80">
+            </div>
+            <div class="dos-col">
+                <div class="campo">
+                    <label for="in-camp-inicio">Inicio</label>
+                    <input type="date" id="in-camp-inicio">
+                </div>
+                <div class="campo">
+                    <label for="in-camp-fin">Término</label>
+                    <input type="date" id="in-camp-fin">
+                </div>
+            </div>
+            <div class="dos-col">
+                <div class="campo">
+                    <label for="in-camp-estado">Estado</label>
+                    <select id="in-camp-estado">
+                        <option value="borrador">Borrador</option>
+                        <option value="en_curso">En curso</option>
+                        <option value="finalizado">Finalizado</option>
+                    </select>
+                </div>
+                <div class="campo">
+                    <label for="in-camp-formato">Formato</label>
+                    <select id="in-camp-formato">
+                        <option value="1_set_9">Set Pro (9)</option>
+                        <option value="3_sets" selected>Mejor de 3</option>
+                        <option value="5_sets">Mejor de 5</option>
+                    </select>
+                </div>
+            </div>
+            <div class="campo">
+                <label>Categorías</label>
+                <div class="checks-cat" id="checks-cat">
+                    <span class="sin-cats">CARGANDO…</span>
+                </div>
+            </div>
+            <button type="submit" class="btn-primary" id="btn-guardar-camp">GUARDAR CAMPEONATO</button>
+            <button type="button" class="btn-secondary" id="btn-cancelar-camp">CANCELAR EDICIÓN</button>
+            <div class="form-msg" id="form-msg-camp"></div>
+        </form>
+    </section>
+
+    <!-- Listado campeonatos -->
+    <section class="panel">
+        <div class="list-header">
+            <div class="panel-title" style="margin-bottom:0">CAMPEONATOS</div>
+            <div class="list-count" id="list-count-camp"></div>
+        </div>
+        <div id="lista-campeonatos">
+            <div class="lista-vacia">CARGANDO…</div>
+        </div>
+    </section>
+
+    <h1 class="admin-title seccion">RANKING ELO</h1>
+
+    <section class="panel" id="panel-elo">
+        <div class="panel-title">CONFIGURACIÓN</div>
+        <form id="form-elo" autocomplete="off">
+            <div class="dos-col">
+                <div class="campo">
+                    <label for="in-elo-inicial">Rating inicial</label>
+                    <input type="number" id="in-elo-inicial" step="1" min="100">
+                </div>
+                <div class="campo">
+                    <label for="in-elo-desde">Contar desde</label>
+                    <input type="date" id="in-elo-desde">
+                </div>
+            </div>
+            <div class="dos-col">
+                <div class="campo">
+                    <label for="in-elo-k">K normal</label>
+                    <input type="number" id="in-elo-k" step="1" min="1">
+                </div>
+                <div class="campo">
+                    <label for="in-elo-knuevo">K jugador nuevo</label>
+                    <input type="number" id="in-elo-knuevo" step="1" min="1">
+                </div>
+            </div>
+            <div class="dos-col">
+                <div class="campo">
+                    <label for="in-elo-umbral">Partidos como "nuevo"</label>
+                    <input type="number" id="in-elo-umbral" step="1" min="0">
+                </div>
+                <div class="campo">
+                    <label>&nbsp;</label>
+                    <label><input type="checkbox" id="in-elo-retiros" style="width:auto;margin-right:8px;">Contar retiros</label>
+                </div>
+            </div>
+            <button type="submit" class="btn-primary" id="btn-guardar-elo">GUARDAR CONFIGURACIÓN</button>
+            <button type="button" class="btn-secondary" id="btn-default-elo" style="display:block">VALORES POR DEFECTO</button>
+            <div class="form-msg" id="form-msg-elo"></div>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="panel-title">¿CÓMO FUNCIONA?</div>
+        <div class="camp-cats" style="line-height:1.55">
+            El ranking se calcula siempre desde el historial, por eso al cambiar esta configuración
+            se recalcula solo. Hay un ranking de <b>singles</b> y otro de <b>dobles</b>.<br><br>
+            Cada partido: <code>nuevo = actual + K × (resultado − esperado)</code>, donde
+            <code>esperado = 1 / (1 + 10^((rival − propio) / 400))</code>. Ganarle a alguien mejor suma más.<br><br>
+            En dobles, la pareja vale el promedio de sus dos jugadores y cada uno conserva su propio rating,
+            aunque cambie de pareja.<br><br>
+            <b>ELO base por categoría</b> (se configura en cada categoría): define desde dónde parte cada jugador,
+            según su <b>categoría habitual</b> (donde más partidos jugó; si empata, la más baja). La categoría no
+            multiplica puntos: jugar en una categoría superior solo suma si se gana. Si una categoría no tiene ELO
+            base, sus jugadores parten en el rating inicial.<br><br>
+            Solo cuentan los partidos con jugadores de la base en ambos lados (no los de texto libre)
+            y no cuentan los W.O. del cuadro.
+        </div>
+    </section>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, push, set, update, remove, onValue, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { configElo, ELO_DEFAULT } from "/elo.js";
+
+const firebaseConfig = {
+  apiKey:            "AIzaSyB-W42UCKe0smu8hvquOmVl4fGdtBgBiWY",
+  authDomain:        "scoreview-bfd7a.firebaseapp.com",
+  databaseURL:       "https://scoreview-bfd7a-default-rtdb.firebaseio.com/",
+  projectId:         "scoreview-bfd7a",
+  storageBucket:     "scoreview-bfd7a.firebasestorage.app",
+  messagingSenderId: "535821883948",
+  appId:             "1:535821883948:web:da1d271013dfacee4bcf89"
+};
+
+// Mismo PIN de administrador que en script.js
+const ADMIN_PIN = "1234";
+const SESSION_KEY = "admin_ok";
+
+const $ = id => document.getElementById(id);
+const db = getDatabase(initializeApp(firebaseConfig));
+// La administración de jugadores vive en /admin/jugadores.html
+const categoriasRef = ref(db, 'categorias');
+
+let categorias = [];     // [{ id, nombre, modalidad, orden, activa }]
+let editandoCatId = null;
+
+const campeonatosRef = ref(db, 'campeonatos');
+let campeonatos = [];    // [{ id, nombre, fecha_inicio, fecha_fin, estado, formato_partido, categorias }]
+let editandoCampId = null;
+let suscrito = false;
+
+// ─── PIN ─────────────────────────────────────────────────────────────────
+function desbloquear() {
+  $('pin-overlay').classList.add('oculto');
+  if (!suscrito) {
+    suscrito = true;
+    onValue(categoriasRef, snap => {
+      const data = snap.val() || {};
+      categorias = Object.entries(data).map(([id, c]) => ({ id, ...c }));
+      categorias.sort((a, b) => (a.orden ?? 999) - (b.orden ?? 999)
+        || norm(a.nombre).localeCompare(norm(b.nombre), 'es'));
+      renderCategorias();
+      renderChecksCategorias();
+      renderCampeonatos();
+    }, err => {
+      $('lista-categorias').innerHTML =
+        `<div class="lista-vacia" style="color:var(--red)">ERROR AL LEER: ${esc(err.message)}</div>`;
+    });
+    onValue(ref(db, 'config/elo'), snap => cargarFormElo(snap.val()));
+    onValue(campeonatosRef, snap => {
+      const data = snap.val() || {};
+      campeonatos = Object.entries(data).map(([id, c]) => ({ id, ...c }));
+      // Más recientes primero (por fecha de inicio, luego creación)
+      campeonatos.sort((a, b) => String(b.fecha_inicio || '').localeCompare(String(a.fecha_inicio || ''))
+        || (b.creado || 0) - (a.creado || 0));
+      renderCampeonatos();
+    }, err => {
+      $('lista-campeonatos').innerHTML =
+        `<div class="lista-vacia" style="color:var(--red)">ERROR AL LEER: ${esc(err.message)}</div>`;
+    });
+  }
+  $('in-cat-nombre').focus();
+}
+
+let sesionOk = false;
+try { sesionOk = sessionStorage.getItem(SESSION_KEY) === '1'; } catch {}
+if (sesionOk) desbloquear();
+else setTimeout(() => $('pin-input').focus(), 100);
+
+$('pin-form').addEventListener('submit', e => {
+  e.preventDefault();
+  if ($('pin-input').value.trim() === ADMIN_PIN) {
+    try { sessionStorage.setItem(SESSION_KEY, '1'); } catch {}
+    desbloquear();
+  } else {
+    $('pin-error').style.display = 'block';
+    $('pin-input').value = '';
+    $('pin-input').focus();
+  }
+});
+
+// ─── Utilidades ──────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Normaliza para búsquedas/duplicados: minúsculas, sin tildes, espacios simples
+function norm(s) {
+  return String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+// Limpia espacios sobrantes conservando lo que escribió el usuario
+function limpiar(s) {
+  return String(s ?? '').replace(/\s+/g, ' ').trim();
+}
+
+// ─── Categorías ──────────────────────────────────────────────────────────
+function mensajeCat(texto, tipo = 'ok') {
+  const el = $('form-msg-cat');
+  el.textContent = texto;
+  el.className = 'form-msg ' + tipo;
+  if (tipo === 'ok') setTimeout(() => { if (el.textContent === texto) el.textContent = ''; }, 3000);
+}
+
+function renderCategorias() {
+  $('list-count-cat').textContent = `${categorias.length} CATEGORÍA${categorias.length === 1 ? '' : 'S'}`;
+  const lista = $('lista-categorias');
+  if (categorias.length === 0) {
+    lista.innerHTML = '<div class="lista-vacia">AÚN NO HAY CATEGORÍAS</div>';
+    return;
+  }
+  lista.innerHTML = categorias.map(c => `
+    <div class="jugador-item ${c.id === editandoCatId ? 'seleccionado' : ''} ${c.activa === false ? 'cat-inactiva' : ''}">
+      <div>
+        <div class="j-nombre">${esc(c.nombre)}</div>
+        <div class="j-club">${c.modalidad === 'dobles' ? 'DOBLES' : 'SINGLES'}${c.nivel_elo ? ` · ELO BASE ${esc(c.nivel_elo)}` : ''}${c.activa === false ? ' · INACTIVA' : ''}</div>
+      </div>
+      <div class="j-acciones">
+        <button class="btn-mini btn-editar"   data-accion="editar"   data-id="${esc(c.id)}">EDITAR</button>
+        <button class="btn-mini btn-eliminar" data-accion="eliminar" data-id="${esc(c.id)}">ELIMINAR</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+$('lista-categorias').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-accion]');
+  if (!btn) return;
+  const c = categorias.find(x => x.id === btn.dataset.id);
+  if (!c) return;
+  if (btn.dataset.accion === 'editar') iniciarEdicionCat(c);
+  else eliminarCat(c);
+});
+
+function iniciarEdicionCat(c) {
+  editandoCatId = c.id;
+  $('in-cat-nombre').value = c.nombre || '';
+  $('in-cat-modalidad').value = c.modalidad === 'dobles' ? 'dobles' : 'singles';
+  $('in-cat-orden').value = c.orden ?? '';
+  $('in-cat-elo').value = c.nivel_elo ?? '';
+  $('in-cat-activa').checked = c.activa !== false;
+  $('panel-form-cat').classList.add('editando');
+  $('form-titulo-cat').textContent = '✎ EDITAR CATEGORÍA';
+  $('btn-guardar-cat').textContent = 'ACTUALIZAR CATEGORÍA';
+  $('form-msg-cat').textContent = '';
+  renderCategorias();
+  $('panel-form-cat').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('in-cat-nombre').focus();
+}
+
+function salirEdicionCat() {
+  editandoCatId = null;
+  $('form-categoria').reset();
+  $('panel-form-cat').classList.remove('editando');
+  $('form-titulo-cat').textContent = '+ NUEVA CATEGORÍA';
+  $('btn-guardar-cat').textContent = 'GUARDAR CATEGORÍA';
+  renderCategorias();
+}
+
+$('btn-cancelar-cat').addEventListener('click', () => {
+  salirEdicionCat();
+  $('form-msg-cat').textContent = '';
+});
+
+$('form-categoria').addEventListener('submit', async e => {
+  e.preventDefault();
+  const ordenTxt = $('in-cat-orden').value.trim();
+  const eloTxt = $('in-cat-elo').value.trim();
+  if (eloTxt !== '' && !(Number(eloTxt) >= 100)) { mensajeCat('EL ELO BASE DEBE SER UN NÚMERO ≥ 100', 'error'); return; }
+  const datos = {
+    nombre:    limpiar($('in-cat-nombre').value),
+    modalidad: $('in-cat-modalidad').value === 'dobles' ? 'dobles' : 'singles',
+    orden:     ordenTxt === '' ? null : Number(ordenTxt),
+    nivel_elo: eloTxt === '' ? null : Number(eloTxt),
+    activa:    $('in-cat-activa').checked,
+  };
+  if (!datos.nombre) { mensajeCat('EL NOMBRE ES OBLIGATORIO', 'error'); return; }
+
+  const dup = categorias.find(c => c.id !== editandoCatId && norm(c.nombre) === norm(datos.nombre));
+  if (dup) { mensajeCat('YA EXISTE UNA CATEGORÍA CON ESE NOMBRE', 'error'); return; }
+
+  const btn = $('btn-guardar-cat');
+  btn.disabled = true;
+  try {
+    if (editandoCatId) {
+      await update(ref(db, `categorias/${editandoCatId}`), { ...datos, actualizado: serverTimestamp() });
+      mensajeCat('✓ CATEGORÍA ACTUALIZADA');
+      salirEdicionCat();
+    } else {
+      await push(categoriasRef, { ...datos, creado: serverTimestamp() });
+      mensajeCat(`✓ ${datos.nombre.toUpperCase()} AGREGADA`);
+      $('form-categoria').reset();
+    }
+  } catch (err) {
+    mensajeCat('ERROR: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+async function eliminarCat(c) {
+  if (!confirm(`¿Eliminar la categoría "${c.nombre}"?\n\nLos partidos ya jugados conservan el nombre, pero quedarán sin categoría vinculada. Si solo querés ocultarla, editala y desmarcá "Activa".`)) return;
+  try {
+    await remove(ref(db, `categorias/${c.id}`));
+    if (editandoCatId === c.id) salirEdicionCat();
+  } catch (err) {
+    alert('Error al eliminar: ' + err.message);
+  }
+}
+
+// ─── Campeonatos ─────────────────────────────────────────────────────────
+const ESTADOS = { borrador: 'BORRADOR', en_curso: 'EN CURSO', finalizado: 'FINALIZADO' };
+
+function mensajeCamp(texto, tipo = 'ok') {
+  const el = $('form-msg-camp');
+  el.textContent = texto;
+  el.className = 'form-msg ' + tipo;
+  if (tipo === 'ok') setTimeout(() => { if (el.textContent === texto) el.textContent = ''; }, 3000);
+}
+
+function fechaCorta(iso) {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+// Checkboxes de categorías; conserva lo marcado al re-renderizar
+function renderChecksCategorias(marcadas) {
+  const cont = $('checks-cat');
+  const actuales = marcadas || Object.fromEntries(
+    [...cont.querySelectorAll('input:checked')].map(i => [i.value, true]));
+  if (categorias.length === 0) {
+    cont.innerHTML = '<span class="sin-cats">PRIMERO CREÁ CATEGORÍAS ARRIBA</span>';
+    return;
+  }
+  cont.innerHTML = categorias.map(c => `
+    <label class="${c.activa === false ? 'cat-inactiva' : ''}">
+      <input type="checkbox" value="${esc(c.id)}" ${actuales[c.id] ? 'checked' : ''}>
+      ${esc(c.nombre)} <span class="sin-cats">${c.modalidad === 'dobles' ? 'DOBLES' : 'SINGLES'}</span>
+    </label>
+  `).join('');
+}
+
+function renderCampeonatos() {
+  const lista = $('lista-campeonatos');
+  if (!lista) return;
+  $('list-count-camp').textContent = `${campeonatos.length} CAMPEONATO${campeonatos.length === 1 ? '' : 'S'}`;
+  if (campeonatos.length === 0) {
+    lista.innerHTML = '<div class="lista-vacia">AÚN NO HAY CAMPEONATOS</div>';
+    return;
+  }
+  const nombreCat = id => categorias.find(c => c.id === id)?.nombre || '(eliminada)';
+  lista.innerHTML = campeonatos.map(c => {
+    const fechas = [fechaCorta(c.fecha_inicio), fechaCorta(c.fecha_fin)].filter(Boolean).join(' → ');
+    const cats = Object.keys(c.categorias || {}).map(nombreCat).join(', ');
+    return `
+    <div class="jugador-item ${c.id === editandoCampId ? 'seleccionado' : ''}">
+      <div>
+        <div class="j-nombre">${esc(c.nombre)}</div>
+        <div class="j-club"><span class="estado-tag estado-${esc(c.estado)}">${ESTADOS[c.estado] || esc(c.estado)}</span>${esc(fechas)}</div>
+        <div class="camp-cats">${cats ? esc(cats) : '<span class="sin-cats">SIN CATEGORÍAS</span>'}</div>
+      </div>
+      <div class="j-acciones">
+        <button class="btn-mini btn-editar"   data-accion="editar"   data-id="${esc(c.id)}">EDITAR</button>
+        <button class="btn-mini btn-eliminar" data-accion="eliminar" data-id="${esc(c.id)}">ELIMINAR</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+$('lista-campeonatos').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-accion]');
+  if (!btn) return;
+  const c = campeonatos.find(x => x.id === btn.dataset.id);
+  if (!c) return;
+  if (btn.dataset.accion === 'editar') iniciarEdicionCamp(c);
+  else eliminarCamp(c);
+});
+
+function iniciarEdicionCamp(c) {
+  editandoCampId = c.id;
+  $('in-camp-nombre').value  = c.nombre || '';
+  $('in-camp-inicio').value  = c.fecha_inicio || '';
+  $('in-camp-fin').value     = c.fecha_fin || '';
+  $('in-camp-estado').value  = c.estado || 'borrador';
+  $('in-camp-formato').value = c.formato_partido || '3_sets';
+  renderChecksCategorias(c.categorias || {});
+  $('panel-form-camp').classList.add('editando');
+  $('form-titulo-camp').textContent = '✎ EDITAR CAMPEONATO';
+  $('btn-guardar-camp').textContent = 'ACTUALIZAR CAMPEONATO';
+  $('form-msg-camp').textContent = '';
+  renderCampeonatos();
+  $('panel-form-camp').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('in-camp-nombre').focus();
+}
+
+function salirEdicionCamp() {
+  editandoCampId = null;
+  $('form-campeonato').reset();
+  renderChecksCategorias({});
+  $('panel-form-camp').classList.remove('editando');
+  $('form-titulo-camp').textContent = '+ NUEVO CAMPEONATO';
+  $('btn-guardar-camp').textContent = 'GUARDAR CAMPEONATO';
+  renderCampeonatos();
+}
+
+$('btn-cancelar-camp').addEventListener('click', () => {
+  salirEdicionCamp();
+  $('form-msg-camp').textContent = '';
+});
+
+$('form-campeonato').addEventListener('submit', async e => {
+  e.preventDefault();
+  const cats = Object.fromEntries(
+    [...$('checks-cat').querySelectorAll('input:checked')].map(i => [i.value, true]));
+  const datos = {
+    nombre:          limpiar($('in-camp-nombre').value),
+    fecha_inicio:    $('in-camp-inicio').value || null,
+    fecha_fin:       $('in-camp-fin').value || null,
+    estado:          $('in-camp-estado').value,
+    formato_partido: $('in-camp-formato').value,
+    categorias:      Object.keys(cats).length ? cats : null,
+  };
+  if (!datos.nombre) { mensajeCamp('EL NOMBRE ES OBLIGATORIO', 'error'); return; }
+  if (datos.fecha_inicio && datos.fecha_fin && datos.fecha_fin < datos.fecha_inicio) {
+    mensajeCamp('EL TÉRMINO NO PUEDE SER ANTES DEL INICIO', 'error'); return;
+  }
+  const dup = campeonatos.find(c => c.id !== editandoCampId && norm(c.nombre) === norm(datos.nombre));
+  if (dup) { mensajeCamp('YA EXISTE UN CAMPEONATO CON ESE NOMBRE', 'error'); return; }
+
+  const btn = $('btn-guardar-camp');
+  btn.disabled = true;
+  try {
+    if (editandoCampId) {
+      // update() con categorias completas: reemplaza el mapa (null = sin categorías)
+      await update(ref(db, `campeonatos/${editandoCampId}`), { ...datos, actualizado: serverTimestamp() });
+      mensajeCamp('✓ CAMPEONATO ACTUALIZADO');
+      salirEdicionCamp();
+    } else {
+      await push(campeonatosRef, { ...datos, creado: serverTimestamp() });
+      mensajeCamp(`✓ ${datos.nombre.toUpperCase()} CREADO`);
+      $('form-campeonato').reset();
+      renderChecksCategorias({});
+    }
+  } catch (err) {
+    mensajeCamp('ERROR: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ─── Configuración ELO ───────────────────────────────────────────────────
+function cargarFormElo(raw) {
+  const c = configElo(raw);
+  $('in-elo-inicial').value = c.inicial;
+  $('in-elo-k').value       = c.k;
+  $('in-elo-knuevo').value  = c.k_nuevo;
+  $('in-elo-umbral').value  = c.umbral_nuevo;
+  $('in-elo-retiros').checked = !!c.cuenta_retiros;
+  $('in-elo-desde').value   = c.desde || '';
+}
+
+$('btn-default-elo').addEventListener('click', () => cargarFormElo(ELO_DEFAULT));
+
+$('form-elo').addEventListener('submit', async e => {
+  e.preventDefault();
+  const datos = {
+    inicial:        Number($('in-elo-inicial').value),
+    k:              Number($('in-elo-k').value),
+    k_nuevo:        Number($('in-elo-knuevo').value),
+    umbral_nuevo:   Number($('in-elo-umbral').value),
+    cuenta_retiros: $('in-elo-retiros').checked,
+    desde:          $('in-elo-desde').value || '',
+  };
+  if (!(datos.inicial > 0 && datos.k > 0 && datos.k_nuevo > 0 && datos.umbral_nuevo >= 0)) {
+    const el = $('form-msg-elo'); el.textContent = 'REVISÁ LOS VALORES'; el.className = 'form-msg error'; return;
+  }
+  try {
+    await set(ref(db, 'config/elo'), { ...datos, actualizado: serverTimestamp() });
+    const el = $('form-msg-elo'); el.textContent = '✓ GUARDADO · EL RANKING SE RECALCULÓ'; el.className = 'form-msg ok';
+    setTimeout(() => { el.textContent = ''; }, 3000);
+  } catch (err) {
+    const el = $('form-msg-elo'); el.textContent = 'ERROR: ' + err.message; el.className = 'form-msg error';
+  }
+});
+
+async function eliminarCamp(c) {
+  if (!confirm(`¿Eliminar el campeonato "${c.nombre}"?\n\nLos partidos ya jugados se conservan, pero quedarán sin campeonato vinculado. Si solo terminó, editalo y marcá "Finalizado".`)) return;
+  try {
+    await remove(ref(db, `campeonatos/${c.id}`));
+    if (editandoCampId === c.id) salirEdicionCamp();
+  } catch (err) {
+    alert('Error al eliminar: ' + err.message);
+  }
+}
+</script>
+
+</body>
+</html>

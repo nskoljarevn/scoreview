@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tenis Club · Marcador</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* ── Tema claro accesible ── */
+            --green:    #1a7a3c;
+            --green-bg: #e8f5ed;
+            --yellow:   #8a6200;
+            --yellow-bg:#fff8e1;
+            --red:      #c0180e;
+            --red-bg:   #fdecea;
+            --blue:     #1a4fa0;
+            --blue-bg:  #e8eefa;
+
+            --bg:       #f0f0f0;
+            --surface:  #ffffff;
+            --surface2: #e8e8e8;
+            --border:   #cccccc;
+            --border2:  #b0b0b0;
+            --text:     #111111;
+            --text2:    #444444;
+            --muted:    #777777;
+
+            --nav-h: 62px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-size: 16px;
+        }
+
+        /* ══ NAV ══════════════════════════════════════════════════════ */
+        nav {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; height: var(--nav-h);
+            background: var(--surface);
+            border-bottom: 2px solid var(--border);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .logo {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.7rem;
+            letter-spacing: 3px; color: var(--green);
+        }
+        .logo span { color: var(--text); }
+        .nav-tabs { display: flex; gap: 6px; }
+        .tab-btn {
+            padding: 9px 20px; border-radius: 8px;
+            border: 2px solid var(--border);
+            background: transparent; color: var(--muted);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.8rem; font-weight: 700;
+            letter-spacing: 1px; cursor: pointer; transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: var(--green); color: #fff;
+            border-color: var(--green);
+        }
+        .tab-btn:not(.active):hover { border-color: var(--green); color: var(--green); }
+        /* Con 5 pestañas: compactar en pantallas chicas */
+        @media (max-width: 880px) {
+            nav { padding: 0 10px; gap: 8px; }
+            .logo { font-size: 1.3rem; letter-spacing: 2px; }
+            .nav-tabs { gap: 4px; overflow-x: auto; }
+            .tab-btn { padding: 8px 9px; font-size: 0.66rem; letter-spacing: 0.5px; white-space: nowrap; }
+        }
+        @media (max-width: 400px) { .logo { display: none; } nav { justify-content: center; } }
+
+        /* ══ VIEWS ════════════════════════════════════════════════════ */
+        .view { display: none; }
+        .view.active { display: flex; flex-direction: column; flex: 1; }
+        #view-monitor  { overflow-y: auto; }
+        #view-arbitro  { align-items: center; overflow-y: auto; }
+
+        /* ══ SETUP ════════════════════════════════════════════════════ */
+        #setup-panel {
+            width: 100%; max-width: 460px;
+            padding: 32px 28px; margin: 28px auto;
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+        }
+        #setup-panel h2 {
+            font-family: 'Bebas Neue', sans-serif; font-size: 2rem;
+            letter-spacing: 3px; color: var(--green);
+            margin-bottom: 24px; text-align: center;
+        }
+        .section-label {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem;
+            letter-spacing: 3px; color: var(--muted); text-transform: uppercase;
+            margin-bottom: 14px; font-weight: 700;
+        }
+        .section-divider { border: none; border-top: 2px solid var(--border); margin: 22px 0; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .campo { margin-bottom: 16px; }
+        .campo label {
+            display: block; font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.72rem; letter-spacing: 2px; color: var(--text2);
+            text-transform: uppercase; margin-bottom: 7px; font-weight: 700;
+        }
+        .campo select, .campo input {
+            width: 100%; padding: 14px 14px; border-radius: 9px;
+            border: 2px solid var(--border);
+            background: var(--bg); color: var(--text);
+            font-size: 1.05rem; font-family: 'IBM Plex Sans', sans-serif;
+            transition: border-color 0.2s;
+        }
+        .campo select:focus, .campo input:focus { outline: none; border-color: var(--green); }
+        .campo input::placeholder { color: var(--muted); }
+        .names-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: end; }
+        .names-row .input-pareja { margin-top: 8px; }
+        .saque-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .saque-toggle input { position: absolute; opacity: 0; pointer-events: none; }
+        .campo .saque-toggle label {
+            margin: 0; padding: 14px 10px; border-radius: 9px; cursor: pointer;
+            border: 2px solid var(--border); background: var(--bg); color: var(--text2);
+            font-family: 'IBM Plex Sans', sans-serif; font-size: 0.95rem; font-weight: 600;
+            letter-spacing: 0; text-transform: none; text-align: center;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .saque-toggle input:checked + label {
+            border-color: var(--green); background: var(--green-bg); color: var(--green);
+        }
+        .saque-toggle input:focus-visible + label { outline: 2px solid var(--green); outline-offset: 2px; }
+        .jugador-hint {
+            min-height: 1.1em; margin-top: 5px;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem;
+            font-weight: 700; letter-spacing: 1px; color: var(--muted);
+        }
+        .jugador-hint.ok { color: var(--green); }
+
+        /* ══ VISTA RANKING ══ */
+        .ranking-wrap { width: 100%; max-width: 760px; margin: 0 auto; padding: 18px 16px 30px; }
+        .ranking-toggle { display: flex; border: 2px solid var(--border); border-radius: 9px; overflow: hidden; }
+        .rk-mod {
+            padding: 9px 16px; border: none; background: var(--surface); color: var(--muted); cursor: pointer;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; font-weight: 700; letter-spacing: 1px;
+        }
+        .rk-mod.active { background: var(--green); color: #fff; }
+        .rk-tabla { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 12px; overflow: hidden; border: 2px solid var(--border); }
+        .rk-tabla th {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.64rem; letter-spacing: 1.5px; color: var(--muted);
+            text-align: right; padding: 10px 12px; border-bottom: 2px solid var(--border); background: var(--surface2);
+        }
+        .rk-tabla td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums; }
+        .rk-tabla tr:last-child td { border-bottom: none; }
+        .rk-tabla th.izq, .rk-tabla td.izq { text-align: left; }
+        .rk-pos { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; color: var(--muted); width: 1%; }
+        .rk-top .rk-pos { color: var(--yellow); }
+        .rk-nombre { font-weight: 700; overflow-wrap: anywhere; }
+        .rk-club { font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem; color: var(--green); font-weight: 700; letter-spacing: 1px; }
+        .rk-rating { font-family: 'Bebas Neue', sans-serif; font-size: 1.35rem; color: var(--text); }
+        .ranking-nota { margin-top: 10px; font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem; color: var(--muted); letter-spacing: 1px; }
+        @media (max-width: 480px) { .rk-col-pct { display: none; } .rk-tabla td, .rk-tabla th { padding: 8px 7px; } }
+
+        /* ══ VISTA CUADROS ══ */
+        .cuadros-wrap { width: 100%; max-width: 1400px; margin: 0 auto; padding: 18px 16px 30px; }
+        .cuadros-filtros { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        /* ══ VISTA PROGRAMACIÓN ══ */
+        .prog-wrap { width: 100%; max-width: 860px; margin: 0 auto; padding: 18px 16px 30px; }
+        .prog-dia {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.35rem; letter-spacing: 3px;
+            color: var(--green); margin: 18px 0 8px;
+        }
+        .prog-dia:first-child { margin-top: 0; }
+        .prog-dia small { font-family: 'IBM Plex Mono', monospace; font-size: 0.66rem; letter-spacing: 1px; color: var(--muted); margin-left: 6px; }
+        .prog-item {
+            display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center;
+            padding: 10px 14px; margin-bottom: 6px; background: var(--surface);
+            border: 2px solid var(--border); border-radius: 10px;
+        }
+        .prog-item.en_juego { border-color: var(--green); }
+        .prog-item.terminado { opacity: 0.6; }
+        .prog-hora { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: 1px; }
+        .prog-meta { font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem; font-weight: 700; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+        .prog-vs { font-weight: 700; overflow-wrap: anywhere; margin-top: 2px; }
+        .prog-vs .x { color: var(--muted); font-weight: 400; margin: 0 4px; }
+        .prog-vs i { color: var(--muted); font-weight: 400; }
+        .prog-estado { font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem; font-weight: 700; letter-spacing: 1px; color: var(--muted); text-align: right; }
+        .prog-estado.vivo { color: var(--green); }
+        @media (max-width: 480px) {
+            .prog-item { grid-template-columns: 54px 1fr; }
+            .prog-estado { grid-column: 2; text-align: left; }
+        }
+        .lista-vacia {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; font-weight: 700;
+            letter-spacing: 2px; color: var(--muted); text-align: center; padding: 28px 8px;
+        }
+        .names-row .vs {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem;
+            color: var(--muted); padding-bottom: 12px; text-align: center;
+        }
+        #btn-iniciar {
+            width: 100%; padding: 18px; background: var(--green); color: #fff;
+            border: none; border-radius: 10px;
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem;
+            letter-spacing: 3px; cursor: pointer; margin-top: 8px;
+            transition: opacity 0.2s; box-shadow: 0 2px 8px rgba(26,122,60,0.3);
+        }
+        #btn-iniciar:active { opacity: 0.85; }
+
+        /* Nuevo día en setup */
+        #btn-nuevo-dia-setup {
+            width: 100%; padding: 14px; background: transparent;
+            color: var(--red); border: 2px solid var(--red);
+            border-radius: 10px;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem;
+            letter-spacing: 2px; font-weight: 700;
+            cursor: pointer; margin-top: 12px; transition: all 0.2s;
+        }
+        #btn-nuevo-dia-setup:hover { background: var(--red-bg); }
+
+        /* ══ MATCH PANEL ══════════════════════════════════════════════ */
+        #match-panel {
+            display: none; flex-direction: column;
+            height: calc(100vh - var(--nav-h)); width: 100%;
+        }
+        .match-header {
+            background: var(--surface); padding: 10px 18px;
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 2px solid var(--border); gap: 8px; flex-wrap: wrap;
+        }
+        .cancha-badge {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+            font-weight: 700; letter-spacing: 2px; color: var(--text2);
+            border: 2px solid var(--border); padding: 5px 12px; border-radius: 20px;
+        }
+        .fase-badge {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem;
+            font-weight: 700; letter-spacing: 1px; color: var(--yellow);
+            border: 2px solid var(--yellow-bg);
+            background: var(--yellow-bg); padding: 5px 12px; border-radius: 20px;
+        }
+        .tiebreak-badge {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1rem;
+            letter-spacing: 2px; color: #fff; background: var(--yellow);
+            padding: 5px 14px; border-radius: 20px; display: none;
+        }
+
+        /* Score area */
+        .score-area {
+            flex: 1.2; display: grid; grid-template-columns: 1fr 1fr;
+            background: var(--surface2);
+        }
+        .player-score {
+            display: flex; flex-direction: column; justify-content: center;
+            align-items: center; padding: 20px 10px; position: relative;
+            background: var(--surface);
+        }
+        .player-score.player-a { border-right: 2px solid var(--border); }
+        .p-name {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem;
+            font-weight: 700; letter-spacing: 2px; color: var(--text2);
+            text-transform: uppercase; margin-bottom: 6px; text-align: center;
+        }
+        .p-point {
+            font-family: 'Bebas Neue', sans-serif; font-size: 7rem;
+            line-height: 1; color: var(--text);
+        }
+        .p-games {
+            font-family: 'IBM Plex Mono', monospace; font-size: 1.6rem;
+            color: var(--yellow); font-weight: 700; margin-top: 6px;
+        }
+        .p-sets { display: flex; gap: 8px; margin-top: 10px; }
+        .set-bubble {
+            width: 30px; height: 30px; border-radius: 50%;
+            background: var(--green); display: flex; align-items: center;
+            justify-content: center; font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.8rem; font-weight: 700; color: #fff;
+        }
+        .set-bubble.empty {
+            background: transparent; border: 2px solid var(--border); color: var(--muted);
+        }
+        .serving-dot {
+            width: 12px; height: 12px; border-radius: 50%;
+            background: var(--green); position: absolute; top: 14px; right: 14px;
+            display: none; box-shadow: 0 0 8px rgba(26,122,60,0.5);
+        }
+
+        /* Buttons */
+        .btn-area { flex: 2; display: grid; grid-template-columns: 1fr 1fr; }
+        .btn-punto {
+            border: none; cursor: pointer;
+            display: flex; flex-direction: column; justify-content: center;
+            align-items: center; gap: 8px; transition: filter 0.1s;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .btn-punto .btn-label {
+            font-family: 'Bebas Neue', sans-serif; font-size: 2.4rem; letter-spacing: 3px;
+        }
+        .btn-punto .btn-sublabel {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem;
+            letter-spacing: 1px; opacity: 0.8; font-weight: 700;
+        }
+        .btn-punto.btn-a {
+            background: #1b5e20; color: #fff;
+            border-right: 2px solid rgba(0,0,0,0.15);
+        }
+        .btn-punto.btn-b { background: #0d47a1; color: #fff; }
+        .btn-punto:active { filter: brightness(1.25); }
+
+        .toolbar {
+            display: flex; background: var(--surface);
+            padding: 12px 16px; gap: 10px; border-top: 2px solid var(--border);
+        }
+        .btn-tool {
+            flex: 1; padding: 14px; border: 2px solid var(--border);
+            border-radius: 9px; color: var(--text2);
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem;
+            font-weight: 700; letter-spacing: 1px;
+            cursor: pointer; background: var(--bg); transition: all 0.2s;
+        }
+        .btn-undo:hover   { border-color: var(--yellow); color: var(--yellow); background: var(--yellow-bg); }
+        .btn-retiro:hover { border-color: var(--red);    color: var(--red);    background: var(--red-bg); }
+
+        /* ══ FINAL OVERLAY ════════════════════════════════════════════ */
+        #final-overlay {
+            display: none; position: fixed; inset: 0; z-index: 200;
+            background: rgba(0,0,0,0.6);
+            justify-content: center; align-items: center; padding: 24px;
+        }
+        #final-overlay.show { display: flex; }
+        .final-card {
+            background: var(--surface); border: 2px solid var(--border);
+            border-radius: 18px; width: 100%; max-width: 440px;
+            padding: 36px 30px; text-align: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+        }
+        .trophy { font-size: 3.5rem; margin-bottom: 10px; }
+        .final-card h3 {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem;
+            letter-spacing: 3px; color: var(--green); margin-bottom: 26px;
+        }
+        .final-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 0; border-bottom: 2px solid var(--border);
+        }
+        .final-row.winner .final-name { color: var(--green); font-size: 1.15rem; font-weight: 700; }
+        .final-name { font-size: 1rem; color: var(--text2); font-weight: 600; }
+        .final-sets-row { display: flex; gap: 8px; }
+        .final-set-score {
+            width: 34px; height: 34px; border-radius: 7px;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.9rem; font-weight: 700;
+        }
+        .final-set-score.won  { background: var(--green-bg); color: var(--green); border: 2px solid var(--green); }
+        .final-set-score.lost { background: var(--surface2); color: var(--muted); border: 2px solid var(--border); }
+        .btn-nuevo {
+            margin-top: 28px; width: 100%; padding: 16px;
+            background: var(--green); color: #fff; border: none; border-radius: 10px;
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem;
+            letter-spacing: 3px; cursor: pointer;
+        }
+
+        /* ══ RETIRO DIALOG ════════════════════════════════════════════ */
+        #retiro-overlay {
+            display: none; position: fixed; inset: 0; z-index: 300;
+            background: rgba(0,0,0,0.6);
+            justify-content: center; align-items: center; padding: 24px;
+        }
+        #retiro-overlay.show { display: flex; }
+        .retiro-card {
+            background: var(--surface); border: 2px solid var(--red);
+            border-radius: 18px; width: 100%; max-width: 400px;
+            padding: 30px; text-align: center;
+        }
+        .retiro-card h3 {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem;
+            letter-spacing: 3px; color: var(--red); margin-bottom: 6px;
+        }
+        .retiro-card p {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem;
+            color: var(--muted); letter-spacing: 1px; margin-bottom: 24px;
+            font-weight: 700;
+        }
+        .retiro-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+        .btn-retiro-jugador {
+            padding: 20px 12px; border: 2px solid var(--border); border-radius: 12px;
+            background: var(--bg); color: var(--text); cursor: pointer;
+            font-family: 'IBM Plex Sans', sans-serif; font-size: 1rem; font-weight: 700;
+            transition: all 0.2s; line-height: 1.3;
+        }
+        .btn-retiro-jugador:hover { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+        .retiro-label {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem;
+            letter-spacing: 2px; color: var(--red); display: block; margin-bottom: 8px;
+            font-weight: 700;
+        }
+        .btn-cancelar-retiro {
+            width: 100%; padding: 13px; border: 2px solid var(--border); border-radius: 9px;
+            background: transparent; color: var(--muted); cursor: pointer;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem;
+            letter-spacing: 1px; font-weight: 700;
+        }
+        .btn-cancelar-retiro:hover { color: var(--text); border-color: var(--border2); }
+
+        /* ══ RETOMAR PARTIDO DIALOG ═══════════════════════════════════ */
+        #retomar-overlay {
+            display: none; position: fixed; inset: 0; z-index: 350;
+            background: rgba(0,0,0,0.6);
+            justify-content: center; align-items: center; padding: 24px;
+        }
+        #retomar-overlay.show { display: flex; }
+        .retomar-card {
+            background: var(--surface); border: 2px solid var(--border);
+            border-radius: 18px; width: 100%; max-width: 380px;
+            padding: 30px; text-align: center;
+        }
+        .retomar-card h3 {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem;
+            letter-spacing: 3px; color: var(--text); margin-bottom: 6px;
+        }
+        #retomar-subtitle {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+            color: var(--muted); letter-spacing: 1px; margin-bottom: 14px;
+            font-weight: 700;
+        }
+        #retomar-match-info {
+            background: var(--bg); border: 2px solid var(--border); border-radius: 10px;
+            padding: 12px 14px; margin-bottom: 20px; text-align: center;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.82rem;
+            font-weight: 700; color: var(--text2); letter-spacing: 0.5px;
+        }
+        .retomar-btns {
+            display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px;
+        }
+        .btn-retomar-action {
+            padding: 14px; border: 2px solid var(--border); border-radius: 10px;
+            background: var(--bg); cursor: pointer; transition: all 0.2s;
+            display: flex; flex-direction: column; gap: 4px; align-items: center;
+        }
+        .btn-retomar-action:hover { border-color: var(--green); background: var(--green-bg); }
+        .btn-retomar-action.retomar-continuar:hover { border-color: var(--green); }
+        .btn-retomar-action.retomar-nuevo:hover { border-color: var(--blue); }
+        .btn-retomar-label {
+            font-family: 'Bebas Neue', sans-serif; font-size: 0.95rem;
+            letter-spacing: 2px; font-weight: 700;
+        }
+        .btn-retomar-action.retomar-continuar .btn-retomar-label { color: var(--green); }
+        .btn-retomar-action.retomar-nuevo .btn-retomar-label { color: var(--blue); }
+        .btn-retomar-desc {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem;
+            color: var(--muted); letter-spacing: 0.5px; font-weight: 600;
+        }
+        .btn-retomar-cancel {
+            width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 9px;
+            background: transparent; color: var(--muted); cursor: pointer;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem;
+            letter-spacing: 1px; font-weight: 700; transition: all 0.2s;
+        }
+        .btn-retomar-cancel:hover { color: var(--text); border-color: var(--border2); }
+
+        /* ══ PIN DIALOG ═══════════════════════════════════════════════ */
+        #pin-overlay {
+            display: none; position: fixed; inset: 0; z-index: 400;
+            background: rgba(0,0,0,0.6);
+            justify-content: center; align-items: center; padding: 24px;
+        }
+        #pin-overlay.show { display: flex; }
+        .pin-card {
+            background: var(--surface); border: 2px solid var(--border);
+            border-radius: 18px; width: 100%; max-width: 340px;
+            padding: 30px; text-align: center;
+        }
+        .pin-card h3 {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem;
+            letter-spacing: 3px; color: var(--text); margin-bottom: 6px;
+        }
+        .pin-card p {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+            color: var(--muted); letter-spacing: 1px; margin-bottom: 20px;
+            font-weight: 700;
+        }
+        #pin-input {
+            width: 100%; padding: 16px; text-align: center;
+            font-family: 'IBM Plex Mono', monospace; font-size: 2rem;
+            font-weight: 700; letter-spacing: 8px;
+            border: 2px solid var(--border); border-radius: 10px;
+            background: var(--bg); color: var(--text); margin-bottom: 16px;
+        }
+        #pin-input:focus { outline: none; border-color: var(--green); }
+        #pin-error {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+            color: var(--red); font-weight: 700; letter-spacing: 1px;
+            margin-bottom: 12px; display: none;
+        }
+        .pin-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn-pin-ok {
+            padding: 14px; background: var(--green); color: #fff;
+            border: none; border-radius: 9px; cursor: pointer;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.82rem;
+            font-weight: 700; letter-spacing: 1px;
+        }
+        .btn-pin-cancel {
+            padding: 14px; background: transparent; color: var(--muted);
+            border: 2px solid var(--border); border-radius: 9px; cursor: pointer;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.82rem;
+            font-weight: 700; letter-spacing: 1px;
+        }
+
+        /* ══ MONITOR ══════════════════════════════════════════════════ */
+        #view-monitor { padding: 20px; gap: 0; }
+
+        .monitor-header-bar {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+        }
+        .monitor-title {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem;
+            letter-spacing: 4px; color: var(--text);
+        }
+        .monitor-subtitle {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem;
+            letter-spacing: 2px; color: var(--muted); font-weight: 700;
+        }
+        .torneo-badge {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem;
+            font-weight: 700; letter-spacing: 1px; color: var(--yellow);
+            border: 2px solid var(--yellow-bg); background: var(--yellow-bg);
+            padding: 7px 16px; border-radius: 20px; text-align: right;
+        }
+        .torneo-badge .t-dia { font-size: 0.62rem; color: var(--muted); display: block; margin-bottom: 2px; }
+
+        .live-dot {
+            display: inline-block; width: 9px; height: 9px;
+            background: var(--green); border-radius: 50%; margin-right: 8px;
+            animation: pulse 1.4s infinite;
+        }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+        .monitor-grid {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 16px; width: 100%; margin-bottom: 32px;
+        }
+        @media (max-width: 600px) { .monitor-grid { grid-template-columns: 1fr; } }
+
+        .cancha-card {
+            background: var(--surface); border: 2px solid var(--border);
+            border-radius: 14px; overflow: hidden; min-height: 170px;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+        }
+        .cancha-card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 16px; border-bottom: 2px solid var(--border);
+            background: var(--surface2);
+        }
+        .c-name {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem;
+            letter-spacing: 3px; color: var(--green);
+        }
+        .c-status {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem;
+            font-weight: 700; letter-spacing: 2px; padding: 4px 10px; border-radius: 20px;
+        }
+        .c-status.activo { background: var(--green-bg); color: var(--green); border: 2px solid var(--green); }
+        .c-status.libre  { background: var(--surface2); color: var(--muted); border: 2px solid var(--border); }
+
+        .cancha-score-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto auto auto auto auto;
+            align-items: center;
+            column-gap: 6px;
+            row-gap: 7px;
+            padding: 10px 12px;
+        }
+        .c-head {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.58rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--muted);
+            text-align: center;
+        }
+        .c-head-empty { text-align: left; }
+        .c-player-name {
+            font-family: 'IBM Plex Sans', sans-serif; font-size: 1rem;
+            font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            color: var(--text);
+        }
+        .c-serve-indicator {
+            display: inline-block;
+            margin-left: 6px;
+            font-size: 0.9rem;
+            vertical-align: middle;
+            filter: saturate(1.1);
+        }
+        .c-player-name.ganador { color: var(--green); }
+        .c-juegos {
+            font-family: 'IBM Plex Mono', monospace; font-size: 1.1rem;
+            font-weight: 700; color: var(--yellow); text-align: center; width: 30px;
+        }
+        .c-juegos-box {
+            min-width: 28px;
+            height: 28px;
+            width: 28px;
+            border-radius: 6px;
+            background: var(--green-bg);
+            border: 2px solid var(--green);
+            color: var(--green);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .c-punto {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.45rem;
+            color: var(--text);
+            text-align: center;
+            width: 34px;
+            line-height: 1;
+        }
+        .c-set-chip {
+            min-width: 26px;
+            height: 24px;
+            padding: 0 4px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: var(--yellow);
+            background: #f9f0df;
+            border: 2px solid #b1842e;
+        }
+        .c-set-chip.pending {
+            color: #9d8f72;
+            background: #f6f1e6;
+            border-color: #d3c6ab;
+        }
+        .cancha-card-footer {
+            padding: 8px 16px; border-top: 2px solid var(--border);
+            display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+            background: var(--surface2);
+        }
+        .footer-set { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+        .footer-sets-played {
+            flex-basis: 100%;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #6f4f1d;
+            letter-spacing: 0.5px;
+        }
+        .footer-set-actual {
+            flex-basis: 100%;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--text2);
+            letter-spacing: 0.5px;
+        }
+        .footer-tb { margin-left: auto; }
+        .footer-tb  { font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 700; color: #fff; background: var(--yellow); padding: 2px 8px; border-radius: 4px; }
+        .cancha-libre-msg {
+            padding: 36px 16px; text-align: center; color: var(--muted);
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem;
+            letter-spacing: 2px; font-weight: 700;
+        }
+        @media (max-width: 600px) {
+            .cancha-score-grid {
+                column-gap: 4px;
+                row-gap: 6px;
+                padding: 10px;
+            }
+            .c-player-name { font-size: 0.82rem; }
+            .c-head { font-size: 0.52rem; }
+            .c-juegos-box { width: 24px; min-width: 24px; height: 24px; font-size: 0.86rem; }
+            .c-punto { width: 28px; font-size: 1.2rem; }
+            .c-set-chip { min-width: 22px; height: 21px; font-size: 0.58rem; }
+        }
+
+        /* ══ HISTORIAL ════════════════════════════════════════════════ */
+        .historial-section { width: 100%; }
+        .historial-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 14px; flex-wrap: wrap; gap: 10px;
+        }
+        .historial-title {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem;
+            letter-spacing: 4px; color: var(--text);
+        }
+
+        /* Filtros */
+        .filtros-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+        .filtro-select {
+            padding: 8px 12px; border-radius: 8px; border: 2px solid var(--border);
+            background: var(--surface); color: var(--text2);
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+            font-weight: 700; letter-spacing: 1px; cursor: pointer;
+        }
+        .filtro-select:focus { outline: none; border-color: var(--green); }
+
+        #historial-lista { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+        .historial-item {
+            background: var(--surface); border: 2px solid var(--border);
+            border-radius: 12px; padding: 14px 18px;
+            display: grid; grid-template-columns: auto 1fr auto;
+            align-items: center; gap: 16px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        .h-meta { display: flex; flex-direction: column; gap: 4px; min-width: 72px; }
+        .h-cancha { font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 700; letter-spacing: 2px; color: var(--green); }
+        .h-hora   { font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; font-weight: 700; color: var(--muted); }
+        .h-fase   { font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; font-weight: 700; color: var(--yellow); }
+        .h-jugadores { display: flex; flex-direction: column; gap: 5px; }
+        .h-jugador-row { display: flex; align-items: center; gap: 7px; font-family: 'IBM Plex Sans', sans-serif; font-size: 0.95rem; font-weight: 600; }
+        .h-jugador-row.ganador  { color: var(--green); font-weight: 700; }
+        .h-jugador-row.perdedor { color: var(--muted); }
+        .h-crown { font-size: 0.8rem; }
+        .h-retiro-tag {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.6rem; font-weight: 700;
+            color: var(--red); border: 2px solid var(--red); padding: 1px 5px; border-radius: 4px;
+        }
+        .h-scores { display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
+        .h-sets-row { display: flex; gap: 5px; }
+        .h-set {
+            width: 26px; height: 26px; border-radius: 5px;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; font-weight: 700;
+        }
+        .h-set.won  { background: var(--green-bg); color: var(--green); border: 2px solid var(--green); }
+        .h-set.lost { background: var(--surface2); color: var(--muted); border: 2px solid var(--border); }
+        #historial-vacio {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; font-weight: 700;
+            letter-spacing: 2px; color: var(--muted); text-align: center; padding: 24px 0;
+        }
+        .historial-count {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 700;
+            color: var(--muted); letter-spacing: 1px;
+        }
+
+        /* ══ CANCHA SELECTOR ═════════════════════════════════════════ */
+        #cancha-selector {
+            width: 100%; max-width: 460px; padding: 32px 28px;
+            margin: 28px auto; background: var(--surface);
+            border: 2px solid var(--border); border-radius: 14px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+        }
+        #cancha-selector h2 {
+            font-family: 'Bebas Neue', sans-serif; font-size: 2rem;
+            letter-spacing: 3px; color: var(--green);
+            margin-bottom: 8px; text-align: center;
+        }
+        #cancha-selector .cs-subtitle {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem;
+            font-weight: 700; letter-spacing: 2px; color: var(--muted);
+            text-align: center; margin-bottom: 28px; text-transform: uppercase;
+        }
+        .cancha-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .btn-cancha {
+            padding: 28px 16px; border: 2px solid var(--border);
+            border-radius: 12px; background: var(--bg);
+            cursor: pointer; text-align: center; transition: all 0.2s;
+            position: relative;
+        }
+        .btn-cancha:hover:not(.ocupada) { border-color: var(--green); background: var(--green-bg); }
+        .btn-cancha .bc-numero {
+            font-family: 'Bebas Neue', sans-serif; font-size: 2.2rem;
+            letter-spacing: 3px; color: var(--text); display: block;
+        }
+        .btn-cancha .bc-estado {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem;
+            font-weight: 700; letter-spacing: 2px; display: block; margin-top: 6px;
+        }
+        .btn-cancha .bc-players {
+            font-family: 'IBM Plex Sans', monospace; font-size: 0.78rem;
+            font-weight: 600; color: var(--text2); display: block; margin-top: 4px;
+            line-height: 1.4;
+        }
+        .btn-cancha.libre .bc-estado { color: var(--green); }
+        .btn-cancha.ocupada {
+            border-color: var(--red); background: var(--red-bg); cursor: pointer;
+        }
+        .btn-cancha.ocupada .bc-numero { color: var(--red); }
+        .btn-cancha.ocupada .bc-estado { color: var(--red); }
+        /* Partido activo — árbitro puede reconectar */
+        .btn-cancha.mi-cancha {
+            border-color: var(--green); background: var(--green-bg); cursor: pointer;
+        }
+        .btn-cancha.mi-cancha .bc-numero { color: var(--green); }
+        .btn-cancha.mi-cancha .bc-estado { color: var(--green); }
+
+        /* Aviso cancha ocupada en setup */
+        #aviso-ocupada {
+            display: none; padding: 16px 18px; margin-bottom: 18px;
+            background: var(--red-bg); border: 2px solid var(--red);
+            border-radius: 10px; text-align: center;
+        }
+        #aviso-ocupada p {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem;
+            font-weight: 700; color: var(--red); letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="logo">TENIS<span>CLUB</span></div>
+    <div class="nav-tabs">
+        <button class="tab-btn active" data-vista="monitor">MONITOR</button>
+        <button class="tab-btn" data-vista="cuadros">CUADROS</button>
+        <button class="tab-btn" data-vista="programacion">PROGRAMACIÓN</button>
+        <button class="tab-btn" data-vista="ranking">RANKING</button>
+        <button class="tab-btn" data-vista="arbitro">ÁRBITRO</button>
+    </div>
+</nav>
+
+<!-- ══ VISTA MONITOR (INICIO) ═══════════════════════════════════════════════ -->
+<div id="view-monitor" class="view active">
+    <div class="monitor-header-bar">
+        <div>
+            <div class="monitor-title"><span class="live-dot"></span>EN VIVO</div>
+            <div class="monitor-subtitle">ACTUALIZACIÓN AUTOMÁTICA</div>
+        </div>
+        <div class="torneo-badge" id="torneo-badge" style="display:none">
+            <span class="t-dia" id="badge-dia-monitor">—</span>
+            <span id="badge-fase-monitor">—</span>
+        </div>
+    </div>
+
+    <div class="monitor-grid">
+        <div class="cancha-card">
+            <div class="cancha-card-header"><span class="c-name">CANCHA 1</span><span class="c-status libre" id="status-cancha_1">LIBRE</span></div>
+            <div class="cancha-score-grid" id="score-cancha_1" style="display:none"></div>
+            <div class="cancha-libre-msg" id="libre-cancha_1">SIN PARTIDO</div>
+            <div class="cancha-card-footer" id="footer-cancha_1" style="display:none"></div>
+        </div>
+        <div class="cancha-card">
+            <div class="cancha-card-header"><span class="c-name">CANCHA 2</span><span class="c-status libre" id="status-cancha_2">LIBRE</span></div>
+            <div class="cancha-score-grid" id="score-cancha_2" style="display:none"></div>
+            <div class="cancha-libre-msg" id="libre-cancha_2">SIN PARTIDO</div>
+            <div class="cancha-card-footer" id="footer-cancha_2" style="display:none"></div>
+        </div>
+        <div class="cancha-card">
+            <div class="cancha-card-header"><span class="c-name">CANCHA 3</span><span class="c-status libre" id="status-cancha_3">LIBRE</span></div>
+            <div class="cancha-score-grid" id="score-cancha_3" style="display:none"></div>
+            <div class="cancha-libre-msg" id="libre-cancha_3">SIN PARTIDO</div>
+            <div class="cancha-card-footer" id="footer-cancha_3" style="display:none"></div>
+        </div>
+        <div class="cancha-card">
+            <div class="cancha-card-header"><span class="c-name">CANCHA 4</span><span class="c-status libre" id="status-cancha_4">LIBRE</span></div>
+            <div class="cancha-score-grid" id="score-cancha_4" style="display:none"></div>
+            <div class="cancha-libre-msg" id="libre-cancha_4">SIN PARTIDO</div>
+            <div class="cancha-card-footer" id="footer-cancha_4" style="display:none"></div>
+        </div>
+    </div>
+
+    <!-- Historial -->
+    <div class="historial-section">
+        <div class="historial-header">
+            <div>
+                <div class="historial-title">RESULTADOS</div>
+                <div class="historial-count" id="historial-count"></div>
+            </div>
+            <div class="filtros-bar">
+                <select class="filtro-select" id="filtro-fecha" onchange="aplicarFiltros()">
+                    <option value="hoy">Hoy</option>
+                    <option value="">Todas las fechas</option>
+                </select>
+                <select class="filtro-select" id="filtro-campeonato" onchange="cambiarFiltroCampeonato()">
+                    <option value="">Todos los campeonatos</option>
+                </select>
+                <select class="filtro-select" id="filtro-categoria" onchange="aplicarFiltros()">
+                    <option value="">Todas las categorías</option>
+                </select>
+                <select class="filtro-select" id="filtro-fase" onchange="aplicarFiltros()">
+                    <option value="">Todas las fases</option>
+                </select>
+            </div>
+        </div>
+        <div id="historial-lista">
+            <div id="historial-vacio">AÚN NO HAY PARTIDOS FINALIZADOS</div>
+        </div>
+    </div>
+</div>
+
+<!-- ══ VISTA CUADROS ════════════════════════════════════════════════════════ -->
+<div id="view-cuadros" class="view">
+    <div class="cuadros-wrap">
+        <div class="cuadros-filtros">
+            <select class="filtro-select" id="cuadro-sel-camp"></select>
+            <select class="filtro-select" id="cuadro-sel-cat"></select>
+        </div>
+        <div id="cuadro-vista"><div class="lista-vacia">ELIGE UN CAMPEONATO</div></div>
+    </div>
+</div>
+
+<!-- ══ VISTA PROGRAMACIÓN ═══════════════════════════════════════════════════ -->
+<div id="view-programacion" class="view">
+    <div class="prog-wrap">
+        <div class="cuadros-filtros">
+            <select class="filtro-select" id="prog-sel-camp"></select>
+            <select class="filtro-select" id="prog-sel-fecha">
+                <option value="proximos">Próximos</option>
+                <option value="">Todas las fechas</option>
+            </select>
+        </div>
+        <div id="prog-lista"><div class="lista-vacia">CARGANDO…</div></div>
+    </div>
+</div>
+
+<!-- ══ VISTA RANKING ════════════════════════════════════════════════════════ -->
+<div id="view-ranking" class="view">
+    <div class="ranking-wrap">
+        <div class="cuadros-filtros">
+            <div class="ranking-toggle">
+                <button class="rk-mod active" data-mod="singles">SINGLES</button>
+                <button class="rk-mod" data-mod="dobles">DOBLES</button>
+            </div>
+            <select class="filtro-select" id="ranking-sel-cat">
+                <option value="">Todas las categorías</option>
+            </select>
+        </div>
+        <div id="ranking-tabla"><div class="lista-vacia">CARGANDO…</div></div>
+        <div class="ranking-nota" id="ranking-nota"></div>
+    </div>
+</div>
+
+<!-- ══ VISTA ÁRBITRO ════════════════════════════════════════════════════════ -->
+<div id="view-arbitro" class="view">
+
+    <!-- PASO 1: Elegir cancha -->
+    <div id="cancha-selector">
+        <h2>ÁRBITRO</h2>
+        <p class="cs-subtitle">Seleccioná tu cancha</p>
+        <div class="cancha-btns">
+            <button class="btn-cancha libre" id="btn-sel-cancha_1" onclick="seleccionarCancha('cancha_1')">
+                <span class="bc-numero">CANCHA 1</span>
+                <span class="bc-estado" id="sel-estado-cancha_1">LIBRE</span>
+                <span class="bc-players" id="sel-players-cancha_1"></span>
+            </button>
+            <button class="btn-cancha libre" id="btn-sel-cancha_2" onclick="seleccionarCancha('cancha_2')">
+                <span class="bc-numero">CANCHA 2</span>
+                <span class="bc-estado" id="sel-estado-cancha_2">LIBRE</span>
+                <span class="bc-players" id="sel-players-cancha_2"></span>
+            </button>
+            <button class="btn-cancha libre" id="btn-sel-cancha_3" onclick="seleccionarCancha('cancha_3')">
+                <span class="bc-numero">CANCHA 3</span>
+                <span class="bc-estado" id="sel-estado-cancha_3">LIBRE</span>
+                <span class="bc-players" id="sel-players-cancha_3"></span>
+            </button>
+            <button class="btn-cancha libre" id="btn-sel-cancha_4" onclick="seleccionarCancha('cancha_4')">
+                <span class="bc-numero">CANCHA 4</span>
+                <span class="bc-estado" id="sel-estado-cancha_4">LIBRE</span>
+                <span class="bc-players" id="sel-players-cancha_4"></span>
+            </button>
+        </div>
+    </div>
+
+    <!-- PASO 2: Configurar partido -->
+    <div id="setup-panel" style="display:none">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+            <button onclick="volverSelectorCancha()" style="padding:8px 14px;border:2px solid var(--border);border-radius:8px;background:transparent;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:0.75rem;font-weight:700;letter-spacing:1px;cursor:pointer;">← VOLVER</button>
+            <h2 style="margin:0;flex:1;text-align:center;" id="setup-cancha-titulo">CANCHA 1</h2>
+        </div>
+
+        <div id="aviso-ocupada">
+            <p>⚠ ESTA CANCHA YA TIENE UN PARTIDO EN CURSO</p>
+        </div>
+
+        <div class="section-label">Torneo</div>
+        <div class="campo">
+            <label>Campeonato</label>
+            <select id="select-campeonato">
+                <option value="">Partido libre (sin campeonato)</option>
+            </select>
+        </div>
+        <div class="campo">
+            <label>Categoría</label>
+            <select id="select-categoria">
+                <option value="">Sin categoría</option>
+            </select>
+        </div>
+        <div class="campo" id="campo-cuadro" style="display:none">
+            <label>Partido del cuadro</label>
+            <select id="select-cuadro-partido">
+                <option value="">Fuera del cuadro (cargar jugadores a mano)</option>
+            </select>
+        </div>
+
+        <hr class="section-divider">
+        <div class="section-label">Partido</div>
+
+        <div class="campo">
+            <label>Cancha</label>
+            <select id="select-cancha">
+                <option value="cancha_1">Cancha 1</option>
+                <option value="cancha_2">Cancha 2</option>
+                <option value="cancha_3">Cancha 3</option>
+                <option value="cancha_4">Cancha 4</option>
+            </select>
+        </div>
+        <!-- Autocompletado desde /jugadores; también se acepta texto libre -->
+        <datalist id="dl-jugadores"></datalist>
+        <div class="campo names-row">
+            <div>
+                <label id="label-lado-a">Jugador A</label>
+                <input type="text" id="nombre-a" placeholder="Buscar jugador…" list="dl-jugadores" autocomplete="off">
+                <input type="text" id="nombre-a2" class="input-pareja" placeholder="Pareja…" list="dl-jugadores" autocomplete="off" style="display:none">
+                <div class="jugador-hint" id="hint-a"></div>
+            </div>
+            <div class="vs">VS</div>
+            <div>
+                <label id="label-lado-b">Jugador B</label>
+                <input type="text" id="nombre-b" placeholder="Buscar jugador…" list="dl-jugadores" autocomplete="off">
+                <input type="text" id="nombre-b2" class="input-pareja" placeholder="Pareja…" list="dl-jugadores" autocomplete="off" style="display:none">
+                <div class="jugador-hint" id="hint-b"></div>
+            </div>
+        </div>
+        <div class="campo">
+            <label>Saca primero</label>
+            <div class="saque-toggle">
+                <input type="radio" name="saque-inicial" id="saque-inicial-a" value="a" checked>
+                <label for="saque-inicial-a" id="saque-label-a">🎾 Jugador A</label>
+                <input type="radio" name="saque-inicial" id="saque-inicial-b" value="b">
+                <label for="saque-inicial-b" id="saque-label-b">🎾 Jugador B</label>
+            </div>
+        </div>
+        <div class="campo">
+            <label>Formato</label>
+            <select id="select-formato">
+                <option value="1_set_9">Set Pro (9 juegos)</option>
+                <option value="3_sets" selected>Mejor de 3 Sets</option>
+                <option value="5_sets">Mejor de 5 Sets</option>
+            </select>
+        </div>
+
+        <button id="btn-iniciar" onclick="iniciarPartido()">INICIAR PARTIDO</button>
+        <button id="btn-nuevo-dia-setup" onclick="irAdminHistorial()">↺ NUEVO DÍA · ADMINISTRAR HISTORIAL</button>
+    </div>
+
+    <!-- Match panel -->
+    <div id="match-panel">
+        <div class="match-header">
+            <span class="cancha-badge" id="badge-cancha">CANCHA 1</span>
+            <span class="fase-badge"   id="badge-fase">Grupos</span>
+            <span class="tiebreak-badge" id="badge-tb">TIE-BREAK</span>
+        </div>
+        <div class="score-area">
+            <div class="player-score player-a">
+                <div class="serving-dot" id="serve-a"></div>
+                <div class="p-name" id="name-display-a">JUGADOR A</div>
+                <div class="p-point" id="point-a">0</div>
+                <div class="p-games" id="games-a">0</div>
+                <div class="p-sets"  id="sets-a-bubbles"></div>
+            </div>
+            <div class="player-score player-b">
+                <div class="serving-dot" id="serve-b"></div>
+                <div class="p-name" id="name-display-b">JUGADOR B</div>
+                <div class="p-point" id="point-b">0</div>
+                <div class="p-games" id="games-b">0</div>
+                <div class="p-sets"  id="sets-b-bubbles"></div>
+            </div>
+        </div>
+        <div class="btn-area">
+            <button class="btn-punto btn-a" onclick="sumarPunto('a')">
+                <div class="btn-label"    id="btn-label-a">A</div>
+                <div class="btn-sublabel">PUNTO A</div>
+            </button>
+            <button class="btn-punto btn-b" onclick="sumarPunto('b')">
+                <div class="btn-label"    id="btn-label-b">B</div>
+                <div class="btn-sublabel">PUNTO B</div>
+            </button>
+        </div>
+        <div class="toolbar">
+            <button class="btn-tool btn-undo"   onclick="deshacerPunto()">↩ DESHACER</button>
+            <button class="btn-tool btn-retiro" onclick="abrirDialogoRetiro()">✖ RETIRO</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══ FINAL OVERLAY ════════════════════════════════════════════════════════ -->
+<div id="final-overlay">
+    <div class="final-card">
+        <div class="trophy">🏆</div>
+        <h3 id="final-titulo">PARTIDO FINALIZADO</h3>
+        <div id="final-resultado"></div>
+        <button class="btn-nuevo" onclick="nuevoPartido()">NUEVO PARTIDO</button>
+    </div>
+</div>
+
+<!-- ══ RETIRO DIALOG ════════════════════════════════════════════════════════ -->
+<div id="retiro-overlay">
+    <div class="retiro-card">
+        <h3>✖ RETIRO</h3>
+        <p>¿QUIÉN SE RETIRA DEL PARTIDO?</p>
+        <div class="retiro-btns">
+            <button class="btn-retiro-jugador" onclick="confirmarRetiro('a')">
+                <span class="retiro-label">SE RETIRA</span>
+                <span id="retiro-nombre-a">Jugador A</span>
+            </button>
+            <button class="btn-retiro-jugador" onclick="confirmarRetiro('b')">
+                <span class="retiro-label">SE RETIRA</span>
+                <span id="retiro-nombre-b">Jugador B</span>
+            </button>
+        </div>
+        <button class="btn-cancelar-retiro" onclick="cerrarDialogoRetiro()">CANCELAR</button>
+    </div>
+</div>
+
+<!-- ══ RETOMAR PARTIDO DIALOG ═══════════════════════════════════════════════ -->
+<div id="retomar-overlay">
+    <div class="retomar-card">
+        <h3>⚙ PARTIDO EN CURSO</h3>
+        <p id="retomar-subtitle">¿Qué deseás hacer?</p>
+        <div id="retomar-match-info"></div>
+        <div class="retomar-btns">
+            <button class="btn-retomar-action retomar-continuar" onclick="confirmarRetomar('continuar')">
+                <span class="btn-retomar-label">▶ CONTINUAR</span>
+                <span class="btn-retomar-desc">Retomar el partido anterior</span>
+            </button>
+            <button class="btn-retomar-action retomar-nuevo" onclick="confirmarRetomar('nuevo')">
+                <span class="btn-retomar-label">+ NUEVO</span>
+                <span class="btn-retomar-desc">Crear un partido nuevo</span>
+            </button>
+        </div>
+        <button class="btn-retomar-cancel" onclick="cerrarRetomar()">CANCELAR</button>
+    </div>
+</div>
+
+<!-- ══ PIN DIALOG ════════════════════════════════════════════════════════════ -->
+<div id="pin-overlay">
+    <div class="pin-card">
+        <h3 id="pin-card-titulo">🔒 ACCESO RESTRINGIDO</h3>
+        <p id="pin-card-subtitulo">INGRESA EL PIN</p>
+        <input type="password" id="pin-input" maxlength="4" placeholder="····"
+               inputmode="numeric" onkeydown="if(event.key==='Enter') verificarPin()">
+        <div id="pin-error">PIN INCORRECTO. INTENTA DE NUEVO.</div>
+        <div class="pin-btns">
+            <button class="btn-pin-cancel" onclick="cerrarPin()">CANCELAR</button>
+            <button class="btn-pin-ok"     onclick="verificarPin()">CONFIRMAR</button>
+        </div>
+    </div>
+</div>
+
+<script type="module" src="script.js"></script>
+</body>
+</html>

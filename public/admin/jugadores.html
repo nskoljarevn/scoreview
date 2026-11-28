@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Jugadores · Marcador Tenis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --green:    #1a7a3c;
+            --green-bg: #e8f5ed;
+            --yellow:   #8a6200;
+            --yellow-bg:#fff8e1;
+            --red:      #c0180e;
+            --red-bg:   #fdecea;
+            --blue:     #1a4fa0;
+            --blue-bg:  #e8eefa;
+
+            --bg:       #f0f0f0;
+            --surface:  #ffffff;
+            --surface2: #e8e8e8;
+            --border:   #cccccc;
+            --border2:  #b0b0b0;
+            --text:     #111111;
+            --text2:    #444444;
+            --muted:    #777777;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--bg); color: var(--text);
+            min-height: 100vh; display: flex; flex-direction: column;
+        }
+
+        /* ══ NAV ══ */
+        nav {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; height: 62px; gap: 10px;
+            background: var(--surface); border-bottom: 2px solid var(--border);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .logo-link { text-decoration: none; }
+        .logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.7rem; letter-spacing: 3px; color: var(--green); }
+        .logo span { color: var(--text); }
+        .nav-links { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+        .nav-link {
+            padding: 9px 16px; border-radius: 8px;
+            border: 2px solid var(--border); background: transparent;
+            color: var(--muted); text-decoration: none;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+            font-weight: 700; letter-spacing: 1px; cursor: pointer;
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .nav-link:hover { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+
+        /* ══ LAYOUT ══ */
+        .admin-container {
+            flex: 1; width: 100%; max-width: 1040px;
+            margin: 0 auto; padding: 22px 20px 32px;
+            display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start;
+        }
+        .admin-title {
+            grid-column: 1 / -1;
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.7rem; letter-spacing: 4px;
+        }
+        .panel {
+            background: var(--surface); border: 2px solid var(--border);
+            border-radius: 14px; padding: 22px 20px;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+        }
+        .panel-form { position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow-y: auto; }
+        .panel-title {
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem;
+            letter-spacing: 3px; color: var(--green); margin-bottom: 16px;
+        }
+        .panel-form.editando { border-color: var(--blue); }
+        .panel-form.editando .panel-title { color: var(--blue); }
+
+        /* ══ FORM ══ */
+        .campo { margin-bottom: 14px; }
+        .campo label, .lbl {
+            display: block; font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.7rem; letter-spacing: 2px; color: var(--text2);
+            text-transform: uppercase; margin-bottom: 6px; font-weight: 700;
+        }
+        .campo input, .campo select, .ctrl {
+            width: 100%; padding: 13px 14px; border-radius: 9px;
+            border: 2px solid var(--border); background: var(--bg); color: var(--text);
+            font-size: 1rem; font-family: 'IBM Plex Sans', sans-serif;
+            transition: border-color 0.2s;
+        }
+        .campo input:focus, .campo select:focus, .ctrl:focus { outline: none; border-color: var(--green); }
+        .campo input::placeholder { color: var(--muted); }
+        .dos-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .ayuda { font-size: 0.78rem; color: var(--muted); margin-top: -6px; margin-bottom: 14px; line-height: 1.4; }
+
+        .btn-primary {
+            width: 100%; padding: 15px; background: var(--green); color: #fff;
+            border: none; border-radius: 10px; cursor: pointer;
+            font-family: 'Bebas Neue', sans-serif; font-size: 1.25rem; letter-spacing: 3px;
+            transition: opacity 0.2s;
+        }
+        .btn-primary:disabled { opacity: 0.5; cursor: wait; }
+        .editando .btn-primary { background: var(--blue); }
+        .btn-secondary {
+            width: 100%; padding: 12px; margin-top: 10px;
+            border: 2px solid var(--border); border-radius: 9px;
+            background: transparent; color: var(--muted); cursor: pointer;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+            font-weight: 700; letter-spacing: 1px; display: none;
+        }
+        .editando .btn-secondary { display: block; }
+        .btn-secondary:hover { color: var(--text); border-color: var(--border2); }
+
+        .form-msg {
+            margin-top: 12px; min-height: 1.2em;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem;
+            font-weight: 700; letter-spacing: 1px;
+        }
+        .form-msg.ok    { color: var(--green); }
+        .form-msg.error { color: var(--red); }
+
+        /* Historial de categorías (en edición) */
+        #hist-cat { display: none; margin-top: 18px; padding-top: 14px; border-top: 2px dashed var(--border); }
+        .editando #hist-cat { display: block; }
+        .hist-item {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 7px 10px; border-radius: 8px; background: var(--bg); margin-bottom: 6px;
+            font-size: 0.88rem;
+        }
+        .hist-item.vigente { background: var(--green-bg); }
+        .hist-fecha { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 700; color: var(--text2); margin-right: 6px; }
+        .hist-x {
+            border: none; background: transparent; color: var(--red); cursor: pointer;
+            font-size: 1rem; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+        }
+        .hist-x:hover { background: var(--red-bg); }
+        .hist-vacio { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: var(--muted); }
+
+        /* Carga rápida */
+        #carga-rapida { margin-top: 18px; padding-top: 14px; border-top: 2px dashed var(--border); }
+        .editando #carga-rapida { display: none; }
+        #carga-rapida summary {
+            cursor: pointer; font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+            font-weight: 700; letter-spacing: 1px; color: var(--green);
+        }
+        #rapida-lineas { resize: vertical; font-size: 0.95rem; line-height: 1.4; }
+        .falta-nombre { padding: 2px 8px; border-radius: 6px; background: var(--red-bg); color: var(--red); }
+
+        /* ══ LISTA ══ */
+        .list-header {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+        }
+        .list-count { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 700; color: var(--muted); letter-spacing: 1px; }
+        .filtros { display: grid; grid-template-columns: 1fr 1fr 150px; gap: 10px; margin-bottom: 12px; }
+        .filtros .ctrl { padding: 11px 12px; font-size: 0.92rem; }
+
+        .bulk {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+            padding: 10px 12px; margin-bottom: 12px; border-radius: 10px;
+            background: var(--blue-bg); border: 2px solid var(--blue);
+        }
+        .bulk.oculto { display: none; }
+        .bulk .lbl { margin: 0; color: var(--blue); }
+        .bulk .ctrl { width: auto; flex: 1 1 140px; padding: 9px 10px; font-size: 0.9rem; background: var(--surface); }
+        .bulk button {
+            padding: 10px 14px; border-radius: 8px; border: none; cursor: pointer;
+            background: var(--blue); color: #fff;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 700; letter-spacing: 1px;
+        }
+        .bulk button.link { background: transparent; color: var(--blue); text-decoration: underline; padding: 10px 4px; }
+        .sel-todos {
+            display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; font-weight: 700; color: var(--text2); letter-spacing: 1px;
+        }
+
+        #lista-jugadores { display: flex; flex-direction: column; gap: 8px; }
+        .jugador-item {
+            display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+            padding: 11px 14px; border: 2px solid var(--border); border-radius: 10px;
+            background: var(--surface);
+        }
+        .jugador-item.seleccionado { border-color: var(--blue); background: var(--blue-bg); }
+        .jugador-item.marcado { border-color: var(--blue); }
+        .chk { width: 18px; height: 18px; cursor: pointer; accent-color: var(--blue); }
+        .j-nombre { font-weight: 700; font-size: 0.98rem; overflow-wrap: anywhere; }
+        .j-nombre .j-apellido { text-transform: uppercase; }
+        .j-meta {
+            display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; font-weight: 700; letter-spacing: 1px;
+        }
+        .j-club { color: var(--green); overflow-wrap: anywhere; }
+        .j-club.sin-club { color: var(--muted); }
+        .cat-tag { padding: 2px 8px; border-radius: 6px; background: var(--yellow-bg); color: var(--yellow); }
+        .cat-tag.sin-cat { background: var(--surface2); color: var(--muted); }
+        .cat-desde { color: var(--muted); font-weight: 400; }
+        .j-acciones { display: flex; gap: 6px; }
+        .btn-mini {
+            padding: 8px 10px; border-radius: 7px; background: transparent; cursor: pointer;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem;
+            font-weight: 700; letter-spacing: 1px; transition: all 0.2s;
+        }
+        .btn-editar   { border: 2px solid var(--blue); color: var(--blue); }
+        .btn-editar:hover { background: var(--blue-bg); }
+        .btn-eliminar { border: 2px solid var(--red);  color: var(--red); }
+        .btn-eliminar:hover { background: var(--red-bg); }
+
+        .lista-vacia {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; font-weight: 700;
+            letter-spacing: 2px; color: var(--muted); text-align: center; padding: 28px 8px;
+        }
+
+        /* ══ PIN ══ */
+        #pin-overlay {
+            position: fixed; inset: 0; z-index: 400; background: var(--bg);
+            display: flex; justify-content: center; align-items: center; padding: 24px;
+        }
+        #pin-overlay.oculto { display: none; }
+        .pin-card {
+            background: var(--surface); border: 2px solid var(--border);
+            border-radius: 18px; width: 100%; max-width: 340px; padding: 30px; text-align: center;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+        }
+        .pin-card h3 { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 3px; margin-bottom: 6px; }
+        .pin-card p {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+            color: var(--muted); letter-spacing: 1px; margin-bottom: 20px; font-weight: 700;
+        }
+        #pin-input {
+            width: 100%; padding: 16px; text-align: center;
+            font-family: 'IBM Plex Mono', monospace; font-size: 2rem; font-weight: 700; letter-spacing: 8px;
+            border: 2px solid var(--border); border-radius: 10px;
+            background: var(--bg); color: var(--text); margin-bottom: 16px;
+        }
+        #pin-input:focus { outline: none; border-color: var(--green); }
+        #pin-error {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem;
+            color: var(--red); font-weight: 700; letter-spacing: 1px; margin-bottom: 12px; display: none;
+        }
+
+        @media (max-width: 760px) {
+            .admin-container { grid-template-columns: 1fr; padding: 18px 14px 24px; }
+            .admin-title { font-size: 1.4rem; letter-spacing: 3px; }
+            .panel-form { position: static; max-height: none; }
+            .filtros { grid-template-columns: 1fr 1fr; }
+            .filtros #buscar { grid-column: 1 / -1; }
+            .nav-link { padding: 8px 10px; font-size: 0.68rem; }
+            .logo { font-size: 1.4rem; }
+        }
+        @media (max-width: 420px) {
+            .jugador-item { grid-template-columns: auto 1fr; }
+            .j-acciones { grid-column: 1 / -1; }
+            .j-acciones .btn-mini { flex: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ══ PIN ══ -->
+<div id="pin-overlay">
+    <form class="pin-card" id="pin-form">
+        <h3>🔒 ADMINISTRACIÓN</h3>
+        <p>INGRESA EL PIN DE ADMINISTRADOR</p>
+        <input type="password" id="pin-input" maxlength="4" placeholder="····" inputmode="numeric" autocomplete="off">
+        <div id="pin-error">PIN INCORRECTO. INTENTA DE NUEVO.</div>
+        <button type="submit" class="btn-primary">ENTRAR</button>
+    </form>
+</div>
+
+<nav>
+    <a href="/" class="logo-link" aria-label="Ir al monitor principal">
+        <div class="logo">TENIS<span>CLUB</span></div>
+    </a>
+    <div class="nav-links">
+        <a href="/admin/" class="nav-link">ADMIN</a>
+        <a href="/admin/cuadros.html" class="nav-link">CUADROS</a>
+        <a href="/admin.html" class="nav-link">HISTORIAL</a>
+        <a href="/" class="nav-link">← MONITOR</a>
+    </div>
+</nav>
+
+<main class="admin-container">
+    <h1 class="admin-title">JUGADORES</h1>
+
+    <!-- Formulario alta / edición -->
+    <section class="panel panel-form" id="panel-form">
+        <div class="panel-title" id="form-titulo">+ NUEVO JUGADOR</div>
+        <form id="form-jugador" autocomplete="off">
+            <div class="campo">
+                <label for="in-nombre">Nombres (opcional)</label>
+                <input type="text" id="in-nombre" placeholder="Ej: Juan Pablo" maxlength="60">
+            </div>
+            <div class="campo">
+                <label for="in-apellidos">Apellidos</label>
+                <input type="text" id="in-apellidos" placeholder="Ej: González Pérez" required maxlength="80">
+            </div>
+            <div class="campo">
+                <label for="in-club">Club</label>
+                <input type="text" id="in-club" placeholder="Ej: Club de Tenis Santiago" list="lista-clubes" maxlength="80">
+                <datalist id="lista-clubes"></datalist>
+            </div>
+            <div class="dos-col">
+                <div class="campo">
+                    <label for="in-cat">Categoría</label>
+                    <select id="in-cat"></select>
+                </div>
+                <div class="campo">
+                    <label for="in-desde">Desde</label>
+                    <input type="date" id="in-desde">
+                </div>
+            </div>
+            <p class="ayuda">Si cambiás la categoría, el cambio queda en el historial del jugador con la fecha "desde".</p>
+            <button type="submit" class="btn-primary" id="btn-guardar">GUARDAR JUGADOR</button>
+            <button type="button" class="btn-secondary" id="btn-cancelar">CANCELAR EDICIÓN</button>
+            <div class="form-msg" id="form-msg"></div>
+
+            <div id="hist-cat">
+                <span class="lbl">Historial de categorías</span>
+                <div id="hist-lista"></div>
+            </div>
+        </form>
+
+        <!-- Carga rápida: varios jugadores, uno por línea -->
+        <details id="carga-rapida">
+            <summary>⚡ CARGA RÁPIDA (VARIOS A LA VEZ)</summary>
+            <form id="form-rapida" autocomplete="off">
+                <p class="ayuda" style="margin-top:10px">Uno por línea: <b>Apellido</b> o <b>Apellido, Nombre</b>. El nombre lo podés completar después editando al jugador.</p>
+                <div class="campo">
+                    <textarea id="rapida-lineas" class="ctrl" rows="7" placeholder="González&#10;Pérez Soto&#10;Rojas, Camila"></textarea>
+                </div>
+                <div class="dos-col">
+                    <div class="campo">
+                        <label for="rapida-cat">Categoría</label>
+                        <select id="rapida-cat"></select>
+                    </div>
+                    <div class="campo">
+                        <label for="rapida-desde">Desde</label>
+                        <input type="date" id="rapida-desde">
+                    </div>
+                </div>
+                <div class="campo">
+                    <label for="rapida-club">Club (opcional)</label>
+                    <input type="text" id="rapida-club" list="lista-clubes" maxlength="80">
+                </div>
+                <button type="submit" class="btn-primary" id="btn-rapida">CARGAR JUGADORES</button>
+                <div class="form-msg" id="msg-rapida"></div>
+            </form>
+        </details>
+    </section>
+
+    <!-- Listado -->
+    <section class="panel">
+        <div class="list-header">
+            <div class="panel-title" style="margin-bottom:0">BASE DE JUGADORES</div>
+            <div class="list-count" id="list-count"></div>
+        </div>
+
+        <div class="filtros">
+            <input type="search" id="buscar" class="ctrl" placeholder="Buscar nombre, apellido o club…">
+            <select id="filtro-cat" class="ctrl" aria-label="Filtrar por categoría"></select>
+            <input type="date" id="filtro-fecha" class="ctrl" title="Categoría a esta fecha (vacío = actual)" aria-label="Categoría a la fecha">
+        </div>
+        <label class="sel-todos"><input type="checkbox" class="chk" id="filtro-sin-nombre"> SOLO SIN NOMBRE (PARA COMPLETAR)</label>
+
+        <div class="bulk oculto" id="bulk">
+            <span class="lbl" id="bulk-count"></span>
+            <select id="bulk-cat" class="ctrl" aria-label="Categoría a asignar"></select>
+            <input type="date" id="bulk-desde" class="ctrl" aria-label="Desde">
+            <button type="button" id="bulk-asignar">ASIGNAR</button>
+            <button type="button" class="link" id="bulk-limpiar">QUITAR SELECCIÓN</button>
+        </div>
+
+        <label class="sel-todos"><input type="checkbox" class="chk" id="chk-todos"> SELECCIONAR LOS VISIBLES</label>
+
+        <div id="lista-jugadores">
+            <div class="lista-vacia">CARGANDO…</div>
+        </div>
+    </section>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, push, set, update, remove, onValue, get, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { nombreCompleto } from "/jugadores.js";
+import { updatesSincronizarNombres } from "/cuadros.js";
+
+const firebaseConfig = {
+  apiKey:            "AIzaSyB-W42UCKe0smu8hvquOmVl4fGdtBgBiWY",
+  authDomain:        "scoreview-bfd7a.firebaseapp.com",
+  databaseURL:       "https://scoreview-bfd7a-default-rtdb.firebaseio.com/",
+  projectId:         "scoreview-bfd7a",
+  storageBucket:     "scoreview-bfd7a.firebasestorage.app",
+  messagingSenderId: "535821883948",
+  appId:             "1:535821883948:web:da1d271013dfacee4bcf89"
+};
+
+// Mismo PIN de administrador que en script.js
+const ADMIN_PIN = "1234";
+const SESSION_KEY = "admin_ok";
+
+const $ = id => document.getElementById(id);
+const db = getDatabase(initializeApp(firebaseConfig));
+const jugadoresRef = ref(db, 'jugadores');
+
+// Modelo de categoría dinámica en /jugadores/$id:
+//   categoria_id:    id de la categoría vigente (copia para filtrar rápido; ausente = sin categoría)
+//   categorias_hist: { $k: { categoria_id, desde: 'YYYY-MM-DD', registrado } }
+//                    categoria_id "" = quedó sin categoría desde esa fecha
+let jugadores = [];      // [{ id, nombre, apellidos, club, categoria_id, categorias_hist }]
+let categorias = [];     // [{ id, nombre, modalidad, orden, activa }]
+let editandoId = null;
+const seleccion = new Set();
+let suscrito = false;
+
+// ─── PIN ─────────────────────────────────────────────────────────────────
+function desbloquear() {
+  $('pin-overlay').classList.add('oculto');
+  if (!suscrito) {
+    suscrito = true;
+    onValue(jugadoresRef, snap => {
+      const data = snap.val() || {};
+      jugadores = Object.entries(data).map(([id, j]) => ({ id, ...j }));
+      jugadores.sort(compararJugadores);
+      for (const id of seleccion) if (!data[id]) seleccion.delete(id);
+      actualizarClubes();
+      renderLista();
+      if (editandoId) renderHistorial();
+    }, err => {
+      $('lista-jugadores').innerHTML =
+        `<div class="lista-vacia" style="color:var(--red)">ERROR AL LEER: ${esc(err.message)}</div>`;
+    });
+    onValue(ref(db, 'categorias'), snap => {
+      const data = snap.val() || {};
+      categorias = Object.entries(data).map(([id, c]) => ({ id, ...c }));
+      categorias.sort((a, b) => (a.orden ?? 999) - (b.orden ?? 999)
+        || norm(a.nombre).localeCompare(norm(b.nombre), 'es'));
+      renderSelectsCategoria();
+      renderLista();
+      if (editandoId) renderHistorial();
+    });
+  }
+  $('in-desde').value = hoy();
+  $('bulk-desde').value = hoy();
+  $('rapida-desde').value = hoy();
+  $('in-nombre').focus();
+}
+
+let sesionOk = false;
+try { sesionOk = sessionStorage.getItem(SESSION_KEY) === '1'; } catch {}
+if (sesionOk) desbloquear();
+else setTimeout(() => $('pin-input').focus(), 100);
+
+$('pin-form').addEventListener('submit', e => {
+  e.preventDefault();
+  if ($('pin-input').value.trim() === ADMIN_PIN) {
+    try { sessionStorage.setItem(SESSION_KEY, '1'); } catch {}
+    desbloquear();
+  } else {
+    $('pin-error').style.display = 'block';
+    $('pin-input').value = '';
+    $('pin-input').focus();
+  }
+});
+
+// ─── Utilidades ──────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function norm(s) {
+  return String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/\s+/g, ' ').trim();
+}
+function limpiar(s) { return String(s ?? '').replace(/\s+/g, ' ').trim(); }
+function compararJugadores(a, b) {
+  return norm(a.apellidos).localeCompare(norm(b.apellidos), 'es')
+      || norm(a.nombre).localeCompare(norm(b.nombre), 'es');
+}
+function hoy() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function fechaCorta(iso) {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function mensaje(texto, tipo = 'ok') {
+  const el = $('form-msg');
+  el.textContent = texto;
+  el.className = 'form-msg ' + tipo;
+  if (tipo === 'ok') setTimeout(() => { if (el.textContent === texto) el.textContent = ''; }, 3000);
+}
+const nombreCat = id => id ? (categorias.find(c => c.id === id)?.nombre || '(categoría eliminada)') : 'Sin categoría';
+
+// ─── Categoría dinámica ──────────────────────────────────────────────────
+// Entradas del historial ordenadas cronológicamente (empates: orden de registro)
+function historial(j) {
+  return Object.entries(j.categorias_hist || {})
+    .map(([k, h]) => ({ k, ...h }))
+    .sort((a, b) => String(a.desde).localeCompare(String(b.desde))
+      || (a.registrado || 0) - (b.registrado || 0));
+}
+
+// Categoría vigente en una fecha (sin fecha = la actual)
+function categoriaEn(j, fecha) {
+  if (!fecha) return j.categoria_id || null;
+  let cat = null;
+  for (const h of historial(j)) if (h.desde <= fecha) cat = h.categoria_id || null;
+  return cat;
+}
+
+// Entrada vigente (la última) para mostrar "desde"
+function entradaVigente(j) {
+  const h = historial(j);
+  return h.length ? h[h.length - 1] : null;
+}
+
+// Vigente que resultaría de un historial modificado (entradas = [{categoria_id, desde, registrado}])
+function vigenteDe(entradas) {
+  const orden = [...entradas].sort((a, b) => String(a.desde).localeCompare(String(b.desde))
+    || (a.registrado ?? Infinity) - (b.registrado ?? Infinity));
+  return orden.length ? (orden[orden.length - 1].categoria_id || null) : null;
+}
+
+// Arma las rutas (relativas a /jugadores/$id) para registrar un cambio de categoría
+function rutasCambio(j, catId, desde) {
+  const k = push(ref(db, `jugadores/${j.id}/categorias_hist`)).key;   // solo genera la clave
+  const nueva = { categoria_id: catId || '', desde };
+  const vigente = vigenteDe([...historial(j), nueva]);                // nueva sin registrado = la más reciente del día
+  return {
+    [`categorias_hist/${k}`]: { ...nueva, registrado: serverTimestamp() },
+    categoria_id: vigente,
+  };
+}
+
+// ─── Selects de categoría ────────────────────────────────────────────────
+function opcionesCat(incluirId) {
+  return categorias
+    .filter(c => c.activa !== false || c.id === incluirId)
+    .map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}${c.modalidad === 'dobles' ? ' (dobles)' : ''}${c.activa === false ? ' · inactiva' : ''}</option>`)
+    .join('');
+}
+
+function renderSelectsCategoria() {
+  const valCat = $('in-cat').value;
+  const j = editandoId && jugadores.find(x => x.id === editandoId);
+  $('in-cat').innerHTML = '<option value="">Sin categoría</option>' + opcionesCat(j?.categoria_id);
+  $('in-cat').value = valCat;
+
+  for (const id of ['bulk-cat', 'rapida-cat']) {
+    const val = $(id).value;
+    $(id).innerHTML = '<option value="">Sin categoría</option>' + opcionesCat();
+    $(id).value = val;
+  }
+
+  const valFiltro = $('filtro-cat').value;
+  $('filtro-cat').innerHTML = '<option value="">Todas las categorías</option>'
+    + '<option value="__sin">Sin categoría</option>'
+    + categorias.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}${c.activa === false ? ' · inactiva' : ''}</option>`).join('');
+  $('filtro-cat').value = [...$('filtro-cat').options].some(o => o.value === valFiltro) ? valFiltro : '';
+}
+
+// ─── Render lista ────────────────────────────────────────────────────────
+function actualizarClubes() {
+  const vistos = new Map();
+  jugadores.forEach(j => {
+    const c = limpiar(j.club);
+    if (c && !vistos.has(norm(c))) vistos.set(norm(c), c);
+  });
+  $('lista-clubes').innerHTML = [...vistos.values()]
+    .sort((a, b) => a.localeCompare(b, 'es'))
+    .map(c => `<option value="${esc(c)}">`).join('');
+}
+
+let visibles = [];
+
+function renderLista() {
+  const q = norm($('buscar').value);
+  const fCat = $('filtro-cat').value;
+  const fFecha = $('filtro-fecha').value;
+  const fSinNombre = $('filtro-sin-nombre').checked;
+
+  visibles = jugadores.filter(j => {
+    if (fSinNombre && j.nombre) return false;
+    if (q && !norm(`${j.nombre || ''} ${j.apellidos} ${j.club || ''}`).includes(q)) return false;
+    if (fCat) {
+      const c = categoriaEn(j, fFecha);
+      if (fCat === '__sin' ? c !== null : c !== fCat) return false;
+    }
+    return true;
+  });
+
+  const filtrando = q || fCat || fSinNombre;
+  $('list-count').textContent = filtrando
+    ? `${visibles.length} DE ${jugadores.length}`
+    : `${jugadores.length} JUGADOR${jugadores.length === 1 ? '' : 'ES'}`;
+
+  renderBulk();
+
+  const lista = $('lista-jugadores');
+  if (jugadores.length === 0) {
+    lista.innerHTML = '<div class="lista-vacia">AÚN NO HAY JUGADORES REGISTRADOS</div>';
+    return;
+  }
+  if (visibles.length === 0) {
+    lista.innerHTML = '<div class="lista-vacia">SIN RESULTADOS</div>';
+    return;
+  }
+
+  lista.innerHTML = visibles.map(j => {
+    const catId = categoriaEn(j, fFecha);
+    const vig = !fFecha && entradaVigente(j);
+    return `
+    <div class="jugador-item ${j.id === editandoId ? 'seleccionado' : ''} ${seleccion.has(j.id) ? 'marcado' : ''}">
+      <input type="checkbox" class="chk" data-sel="${esc(j.id)}" ${seleccion.has(j.id) ? 'checked' : ''} aria-label="Seleccionar">
+      <div>
+        <div class="j-nombre"><span class="j-apellido">${esc(j.apellidos)}</span>${j.nombre ? `, ${esc(j.nombre)}` : ''}</div>
+        <div class="j-meta">
+          ${j.nombre ? '' : '<span class="falta-nombre">SIN NOMBRE</span>'}
+          <span class="cat-tag ${catId ? '' : 'sin-cat'}">${esc(nombreCat(catId).toUpperCase())}</span>
+          ${vig && catId ? `<span class="cat-desde">desde ${esc(fechaCorta(vig.desde))}</span>` : ''}
+          <span class="j-club ${j.club ? '' : 'sin-club'}">${j.club ? esc(j.club) : 'SIN CLUB'}</span>
+        </div>
+      </div>
+      <div class="j-acciones">
+        <button class="btn-mini btn-editar"   data-accion="editar"   data-id="${esc(j.id)}">EDITAR</button>
+        <button class="btn-mini btn-eliminar" data-accion="eliminar" data-id="${esc(j.id)}">ELIMINAR</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+['buscar', 'filtro-cat', 'filtro-fecha', 'filtro-sin-nombre'].forEach(id =>
+  $(id).addEventListener('input', renderLista));
+
+$('lista-jugadores').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-accion]');
+  if (!btn) return;
+  const j = jugadores.find(x => x.id === btn.dataset.id);
+  if (!j) return;
+  if (btn.dataset.accion === 'editar') iniciarEdicion(j);
+  else eliminar(j);
+});
+
+$('lista-jugadores').addEventListener('change', e => {
+  const id = e.target.dataset?.sel;
+  if (!id) return;
+  if (e.target.checked) seleccion.add(id); else seleccion.delete(id);
+  e.target.closest('.jugador-item').classList.toggle('marcado', e.target.checked);
+  renderBulk();
+});
+
+// ─── Asignación masiva ───────────────────────────────────────────────────
+function renderBulk() {
+  const n = seleccion.size;
+  $('bulk').classList.toggle('oculto', n === 0);
+  $('bulk-count').textContent = `${n} SELECCIONADO${n === 1 ? '' : 'S'} →`;
+  const todos = visibles.length > 0 && visibles.every(j => seleccion.has(j.id));
+  $('chk-todos').checked = todos;
+  $('chk-todos').indeterminate = !todos && visibles.some(j => seleccion.has(j.id));
+}
+
+$('chk-todos').addEventListener('change', e => {
+  visibles.forEach(j => e.target.checked ? seleccion.add(j.id) : seleccion.delete(j.id));
+  renderLista();
+});
+
+$('bulk-limpiar').addEventListener('click', () => { seleccion.clear(); renderLista(); });
+
+$('bulk-asignar').addEventListener('click', async () => {
+  const catId = $('bulk-cat').value;
+  const desde = $('bulk-desde').value;
+  if (!desde) { alert('Indicá la fecha "desde".'); return; }
+  if (desde > hoy()) { alert('La fecha "desde" no puede ser futura.'); return; }
+
+  const objetivo = jugadores.filter(j => seleccion.has(j.id) && (j.categoria_id || '') !== catId);
+  if (objetivo.length === 0) { alert('Todos los seleccionados ya están en esa categoría.'); return; }
+  if (!confirm(`Asignar "${nombreCat(catId)}" desde ${fechaCorta(desde)} a ${objetivo.length} jugador${objetivo.length === 1 ? '' : 'es'}?`)) return;
+
+  const rutas = {};
+  for (const j of objetivo) {
+    for (const [p, v] of Object.entries(rutasCambio(j, catId, desde))) rutas[`jugadores/${j.id}/${p}`] = v;
+  }
+  const btn = $('bulk-asignar');
+  btn.disabled = true;
+  try {
+    await update(ref(db), rutas);
+    seleccion.clear();
+    renderLista();
+  } catch (err) {
+    alert('Error al asignar: ' + err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ─── Alta / edición ──────────────────────────────────────────────────────
+function iniciarEdicion(j) {
+  editandoId = j.id;
+  $('in-nombre').value = j.nombre || '';
+  $('in-apellidos').value = j.apellidos || '';
+  $('in-club').value = j.club || '';
+  renderSelectsCategoria();
+  $('in-cat').value = j.categoria_id || '';
+  $('in-desde').value = hoy();
+  $('panel-form').classList.add('editando');
+  $('form-titulo').textContent = '✎ EDITAR JUGADOR';
+  $('btn-guardar').textContent = 'ACTUALIZAR JUGADOR';
+  $('form-msg').textContent = '';
+  renderHistorial();
+  renderLista();
+  $('panel-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('in-nombre').focus();
+}
+
+function salirEdicion() {
+  editandoId = null;
+  $('form-jugador').reset();
+  $('in-desde').value = hoy();
+  $('panel-form').classList.remove('editando');
+  $('form-titulo').textContent = '+ NUEVO JUGADOR';
+  $('btn-guardar').textContent = 'GUARDAR JUGADOR';
+  renderSelectsCategoria();
+  renderLista();
+}
+
+$('btn-cancelar').addEventListener('click', () => {
+  salirEdicion();
+  $('form-msg').textContent = '';
+});
+
+function renderHistorial() {
+  const j = jugadores.find(x => x.id === editandoId);
+  if (!j) return;
+  const h = historial(j);
+  if (h.length === 0) {
+    $('hist-lista').innerHTML = '<div class="hist-vacio">SIN CAMBIOS REGISTRADOS</div>';
+    return;
+  }
+  // Más reciente arriba
+  $('hist-lista').innerHTML = h.slice().reverse().map((e, i) => `
+    <div class="hist-item ${i === 0 ? 'vigente' : ''}">
+      <div><span class="hist-fecha">${esc(fechaCorta(e.desde))}</span>${esc(nombreCat(e.categoria_id || null))}</div>
+      <button type="button" class="hist-x" data-hist="${esc(e.k)}" title="Borrar este registro (corrección)">×</button>
+    </div>`).join('');
+}
+
+$('hist-lista').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-hist]');
+  if (!btn) return;
+  const j = jugadores.find(x => x.id === editandoId);
+  if (!j) return;
+  const k = btn.dataset.hist;
+  const entrada = historial(j).find(h => h.k === k);
+  if (!confirm(`¿Borrar el registro "${nombreCat(entrada?.categoria_id || null)}" desde ${fechaCorta(entrada?.desde)}?\n\nÚsalo solo para corregir errores; para un cambio real de categoría, asigná la nueva.`)) return;
+  const resto = historial(j).filter(h => h.k !== k);
+  try {
+    await update(ref(db, `jugadores/${j.id}`), {
+      [`categorias_hist/${k}`]: null,
+      categoria_id: vigenteDe(resto),
+    });
+    $('in-cat').value = vigenteDe(resto) || '';
+  } catch (err) {
+    alert('Error al borrar: ' + err.message);
+  }
+});
+
+$('form-jugador').addEventListener('submit', async e => {
+  e.preventDefault();
+  const datos = {
+    nombre:    limpiar($('in-nombre').value) || null,   // opcional: null lo borra al editar
+    apellidos: limpiar($('in-apellidos').value),
+    club:      limpiar($('in-club').value),
+  };
+  if (!datos.apellidos) {
+    mensaje('EL APELLIDO ES OBLIGATORIO', 'error');
+    return;
+  }
+  const catId = $('in-cat').value;
+  const desde = $('in-desde').value;
+
+  // Unificar el club con uno ya existente si sólo difiere en mayúsculas/tildes
+  const clubExistente = jugadores.find(j => j.club && norm(j.club) === norm(datos.club));
+  if (clubExistente) datos.club = limpiar(clubExistente.club);
+
+  const actual = editandoId ? jugadores.find(j => j.id === editandoId) : null;
+  const cambiaCat = actual ? (actual.categoria_id || '') !== catId : !!catId;
+  if (cambiaCat && !desde) { mensaje('INDICÁ LA FECHA "DESDE" DE LA CATEGORÍA', 'error'); return; }
+  if (cambiaCat && desde > hoy()) { mensaje('LA FECHA "DESDE" NO PUEDE SER FUTURA', 'error'); return; }
+
+  // Aviso de posible duplicado (mismo nombre y apellidos)
+  const dup = jugadores.find(j => j.id !== editandoId
+    && norm(nombreCompleto(j)) === norm(nombreCompleto(datos)));
+  if (dup && !confirm(`Ya existe "${nombreCompleto(dup)}"${dup.club ? ` (${dup.club})` : ''}${dup.categoria_id ? ` en ${nombreCat(dup.categoria_id)}` : ''}.\n\n¿Guardar de todas formas como otro jugador?`)) {
+    return;
+  }
+
+  const btn = $('btn-guardar');
+  btn.disabled = true;
+  try {
+    if (actual) {
+      const cambios = { ...datos, actualizado: serverTimestamp() };
+      if (cambiaCat) Object.assign(cambios, rutasCambio(actual, catId, desde));
+      await update(ref(db, `jugadores/${actual.id}`), cambios);
+      const quedo = cambiaCat ? cambios.categoria_id : actual.categoria_id;
+      let enCuadros = 0;
+      if (nombreCompleto(actual) !== nombreCompleto(datos)) {
+        try { enCuadros = await propagarNombreACuadros({ ...actual, ...datos }); }
+        catch (err) { console.error('No se pudo actualizar el nombre en los cuadros', err); }
+      }
+      mensaje((cambiaCat && (quedo || '') !== catId
+        ? '✓ ACTUALIZADO (HAY UN CAMBIO DE CATEGORÍA POSTERIOR A ESA FECHA)'
+        : '✓ JUGADOR ACTUALIZADO') + (enCuadros ? ` · ${enCuadros} LUGAR${enCuadros === 1 ? '' : 'ES'} DE CUADROS` : ''));
+      salirEdicion();
+    } else {
+      const nuevoRef = push(jugadoresRef);
+      const registro = { ...datos, creado: serverTimestamp() };
+      if (!registro.nombre) delete registro.nombre;
+      if (catId) {
+        const k = push(ref(db, `jugadores/${nuevoRef.key}/categorias_hist`)).key;
+        registro.categoria_id = catId;
+        registro.categorias_hist = { [k]: { categoria_id: catId, desde, registrado: serverTimestamp() } };
+      }
+      await set(nuevoRef, registro);
+      mensaje(`✓ ${nombreCompleto(datos).toUpperCase()} AGREGADO`);
+      // Mantener club y categoría para cargar rápido varios jugadores similares
+      $('in-nombre').value = '';
+      $('in-apellidos').value = '';
+    }
+    $('in-nombre').focus();
+  } catch (err) {
+    mensaje('ERROR: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// Los cuadros guardan una copia del nombre: al renombrar un jugador se actualiza en todos.
+// Devuelve cuántos lugares (lados de partidos / campeón) cambiaron.
+async function propagarNombreACuadros(jugadorEditado) {
+  const porId = Object.fromEntries(jugadores.map(j => [j.id, j]));
+  porId[jugadorEditado.id] = jugadorEditado;
+  const cuadros = (await get(ref(db, 'cuadros'))).val() || {};
+  const upd = {};
+  let n = 0;
+  Object.entries(cuadros).forEach(([campId, porCat]) => Object.entries(porCat || {}).forEach(([catId, cuadro]) => {
+    // Solo los cuadros donde aparece este jugador
+    const r = updatesSincronizarNombres(`cuadros/${campId}/${catId}`, cuadro, porId);
+    Object.entries(r.upd).forEach(([p, v]) => {
+      const ladoIds = p.replace(/\/nombre$/, '').split('/').reduce((o, k, i) => i < 3 ? o : o?.[k], cuadro);
+      if (ladoIds?.ids?.[jugadorEditado.id]) { upd[p] = v; n++; }
+    });
+  }));
+  if (n) await update(ref(db), upd);
+  return n;
+}
+
+// ─── Carga rápida ────────────────────────────────────────────────────────
+function msgRapida(texto, tipo = 'ok') {
+  const el = $('msg-rapida');
+  el.textContent = texto;
+  el.className = 'form-msg ' + tipo;
+}
+
+// "Apellido" o "Apellido, Nombre" → { apellidos, nombre? }
+function parsearLinea(linea) {
+  const [ape, ...resto] = linea.split(',');
+  const apellidos = limpiar(ape);
+  const nombre = limpiar(resto.join(','));
+  return apellidos ? (nombre ? { apellidos, nombre } : { apellidos }) : null;
+}
+
+$('form-rapida').addEventListener('submit', async e => {
+  e.preventDefault();
+  const catId = $('rapida-cat').value;
+  const desde = $('rapida-desde').value;
+  let club = limpiar($('rapida-club').value);
+  const clubExistente = jugadores.find(j => j.club && norm(j.club) === norm(club));
+  if (clubExistente) club = limpiar(clubExistente.club);
+
+  let nuevos = $('rapida-lineas').value.split('\n').map(parsearLinea).filter(Boolean);
+  if (nuevos.length === 0) { msgRapida('ESCRIBÍ AL MENOS UN APELLIDO', 'error'); return; }
+  if (nuevos.some(n => n.apellidos.length > 80 || (n.nombre || '').length > 60)) {
+    msgRapida('HAY UNA LÍNEA DEMASIADO LARGA', 'error'); return;
+  }
+  if (catId && !desde) { msgRapida('INDICÁ LA FECHA "DESDE"', 'error'); return; }
+  if (catId && desde > hoy()) { msgRapida('LA FECHA "DESDE" NO PUEDE SER FUTURA', 'error'); return; }
+
+  // Repetidos contra la base (mismo nombre visible)
+  const existentes = new Set(jugadores.map(j => norm(nombreCompleto(j))));
+  const repetidos = nuevos.filter(n => existentes.has(norm(nombreCompleto(n))));
+  if (repetidos.length) {
+    const lista = repetidos.map(n => '· ' + nombreCompleto(n)).join('\n');
+    const cargarIgual = confirm(`Estos ya existen en la base:\n${lista}\n\n` +
+      `ACEPTAR = cargarlos igual como jugadores nuevos (son otras personas)\n` +
+      `CANCELAR = omitirlos y cargar solo el resto`);
+    if (!cargarIgual) nuevos = nuevos.filter(n => !existentes.has(norm(nombreCompleto(n))));
+  }
+  if (nuevos.length === 0) { msgRapida('NADA PARA CARGAR', 'error'); return; }
+
+  const rutas = {};
+  for (const n of nuevos) {
+    const id = push(jugadoresRef).key;
+    const reg = { ...n, club, creado: serverTimestamp() };
+    if (catId) {
+      const k = push(ref(db, `jugadores/${id}/categorias_hist`)).key;
+      reg.categoria_id = catId;
+      reg.categorias_hist = { [k]: { categoria_id: catId, desde, registrado: serverTimestamp() } };
+    }
+    rutas[`jugadores/${id}`] = reg;
+  }
+
+  const btn = $('btn-rapida');
+  btn.disabled = true;
+  try {
+    await update(ref(db), rutas);
+    $('rapida-lineas').value = '';
+    msgRapida(`✓ ${nuevos.length} JUGADOR${nuevos.length === 1 ? '' : 'ES'} CARGADO${nuevos.length === 1 ? '' : 'S'}`);
+  } catch (err) {
+    msgRapida('ERROR: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ─── Eliminar ────────────────────────────────────────────────────────────
+async function eliminar(j) {
+  if (!confirm(`¿Eliminar a ${nombreCompleto(j)}?\n\nEsta acción no se puede deshacer.`)) return;
+  try {
+    await remove(ref(db, `jugadores/${j.id}`));
+    seleccion.delete(j.id);
+    if (editandoId === j.id) salirEdicion();
+  } catch (err) {
+    alert('Error al eliminar: ' + err.message);
+  }
+}
+</script>
+
+</body>
+</html>

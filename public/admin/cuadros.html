@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Admin Cuadros · Marcador Tenis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --green:#1a7a3c; --green-bg:#e8f5ed; --yellow:#8a6200; --yellow-bg:#fff8e1;
+            --red:#c0180e; --red-bg:#fdecea; --blue:#1a4fa0; --blue-bg:#e8eefa;
+            --bg:#f0f0f0; --surface:#ffffff; --surface2:#e8e8e8; --border:#cccccc; --border2:#b0b0b0;
+            --text:#111111; --text2:#444444; --muted:#777777;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'IBM Plex Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+        nav {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; height: 62px; gap: 10px; background: var(--surface);
+            border-bottom: 2px solid var(--border); position: sticky; top: 0; z-index: 100;
+        }
+        .logo-link { text-decoration: none; }
+        .logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.7rem; letter-spacing: 3px; color: var(--green); }
+        .logo span { color: var(--text); }
+        .nav-links { display: flex; gap: 6px; }
+        .nav-link {
+            padding: 9px 14px; border-radius: 8px; border: 2px solid var(--border); background: transparent;
+            color: var(--muted); text-decoration: none; font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.72rem; font-weight: 700; letter-spacing: 1px; white-space: nowrap;
+        }
+        .nav-link:hover { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+
+        main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 40px; display: flex; flex-direction: column; gap: 18px; }
+        .admin-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.7rem; letter-spacing: 4px; }
+        .panel { background: var(--surface); border: 2px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: 0 1px 6px rgba(0,0,0,0.06); }
+        .panel-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; letter-spacing: 3px; color: var(--green); margin-bottom: 14px; }
+        .ayuda { font-size: 0.85rem; color: var(--text2); margin-bottom: 14px; line-height: 1.45; }
+
+        .selectores { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .campo label {
+            display: block; font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; letter-spacing: 2px;
+            color: var(--text2); text-transform: uppercase; margin-bottom: 6px; font-weight: 700;
+        }
+        .campo select, .campo input, .fila input {
+            width: 100%; padding: 11px 12px; border-radius: 9px; border: 2px solid var(--border);
+            background: var(--bg); color: var(--text); font-size: 0.95rem; font-family: 'IBM Plex Sans', sans-serif;
+        }
+        .campo select:focus, .fila input:focus { outline: none; border-color: var(--green); }
+
+        .btn {
+            padding: 11px 14px; border-radius: 9px; cursor: pointer; border: 2px solid var(--border);
+            background: transparent; color: var(--text2); font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.72rem; font-weight: 700; letter-spacing: 1px;
+        }
+        .btn:hover { border-color: var(--border2); color: var(--text); }
+        .btn-primary { background: var(--green); border-color: var(--green); color: #fff; font-family: 'Bebas Neue', sans-serif; font-size: 1.15rem; letter-spacing: 3px; }
+        .btn-primary:hover { color: #fff; opacity: 0.9; }
+        .btn-danger { border-color: var(--red); color: var(--red); }
+        .btn-danger:hover { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+        .barra { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; margin-top: 12px; }
+        .barra .campo { min-width: 150px; }
+
+        #filas { display: flex; flex-direction: column; gap: 6px; }
+        .fila {
+            display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center;
+            padding: 6px 8px; border: 2px solid var(--border); border-radius: 10px; background: var(--surface);
+        }
+        .fila.bye { background: var(--surface2); }
+        .fila .num { font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; font-weight: 700; color: var(--muted); text-align: center; }
+        .fila .ins { display: grid; grid-template-columns: 1fr; gap: 6px; }
+        .fila .ins.dobles { grid-template-columns: 1fr 1fr; }
+        .fila .ins input { padding: 8px 10px; }
+        .fila .ins input.ok { border-color: var(--green); }
+        .fila .bye-txt { font-family: 'IBM Plex Mono', monospace; font-weight: 700; color: var(--muted); letter-spacing: 2px; }
+        .fila .acc { display: flex; gap: 4px; }
+        .fila .acc button { padding: 6px 9px; border-radius: 7px; border: 2px solid var(--border); background: transparent; cursor: pointer; font-weight: 700; color: var(--text2); }
+        .fila .acc button.x { border-color: var(--red); color: var(--red); }
+        .fila.par-fin { margin-bottom: 8px; }
+
+        #prog-filas { display: flex; flex-direction: column; gap: 6px; }
+        .prog-ronda { font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 700; letter-spacing: 2px; color: var(--muted); margin: 10px 0 2px; text-transform: uppercase; }
+        .prog-fila {
+            display: grid; grid-template-columns: 52px 1fr 150px 110px 34px; gap: 8px; align-items: center;
+            padding: 6px 8px; border: 2px solid var(--border); border-radius: 10px; background: var(--surface);
+        }
+        .prog-fila.terminado { background: var(--surface2); color: var(--muted); }
+        .prog-fila .k { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+        .prog-fila .vs { font-size: 0.88rem; overflow-wrap: anywhere; }
+        .prog-fila input { width: 100%; padding: 7px 8px; border-radius: 8px; border: 2px solid var(--border); background: var(--bg); font-family: 'IBM Plex Mono', monospace; font-size: 0.85rem; }
+        .prog-fila input:focus { outline: none; border-color: var(--green); }
+        .prog-fila button { padding: 6px 0; border-radius: 7px; border: 2px solid var(--border); background: transparent; cursor: pointer; font-weight: 700; color: var(--red); }
+        @media (max-width: 640px) {
+            .prog-fila { grid-template-columns: 44px 1fr 34px; }
+            .prog-fila .vs { grid-column: 2 / 4; }
+            .prog-fila input[type=date] { grid-column: 1 / 3; }
+            .prog-fila input[type=time] { grid-column: 1 / 3; }
+            .prog-fila button { grid-row: 2; grid-column: 3; }
+        }
+
+        .aviso {
+            display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+            margin-bottom: 14px; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--yellow);
+            background: var(--yellow-bg); color: var(--yellow); font-size: 0.85rem; font-weight: 600;
+        }
+        .aviso .btn { border-color: var(--yellow); color: var(--yellow); background: var(--surface); }
+        .editor-partido { margin-bottom: 14px; padding: 14px; border: 2px solid var(--blue); border-radius: 12px; background: var(--blue-bg); }
+        .editor-partido h4 { font-family: 'Bebas Neue', sans-serif; font-size: 1.15rem; letter-spacing: 2px; color: var(--blue); margin-bottom: 10px; }
+        .ep-lado { display: grid; grid-template-columns: 26px 1fr 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+        .ep-lado.singles { grid-template-columns: 26px 1fr; }
+        .ep-lado .k { font-family: 'IBM Plex Mono', monospace; font-weight: 700; color: var(--blue); text-align: center; }
+        .ep-lado input { width: 100%; padding: 8px 10px; border-radius: 8px; border: 2px solid var(--border); background: var(--surface); font-size: 0.92rem; font-family: 'IBM Plex Sans', sans-serif; }
+        .ep-lado input.ok { border-color: var(--green); }
+        .ep-lado .fijo { grid-column: 2 / -1; font-size: 0.88rem; color: var(--text2); font-style: italic; }
+        @media (max-width: 640px) { .ep-lado { grid-template-columns: 26px 1fr; } .ep-lado input + input { grid-column: 2; } }
+        .msg { margin-top: 10px; min-height: 1.2em; font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; font-weight: 700; letter-spacing: 1px; }
+        .msg.ok { color: var(--green); } .msg.error { color: var(--red); }
+        .lista-vacia { font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; font-weight: 700; letter-spacing: 2px; color: var(--muted); text-align: center; padding: 24px 8px; }
+
+        #pin-overlay { position: fixed; inset: 0; z-index: 400; background: var(--bg); display: flex; justify-content: center; align-items: center; padding: 24px; }
+        #pin-overlay.oculto { display: none; }
+        .pin-card { background: var(--surface); border: 2px solid var(--border); border-radius: 18px; width: 100%; max-width: 340px; padding: 30px; text-align: center; }
+        .pin-card h3 { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 3px; margin-bottom: 16px; }
+        #pin-input { width: 100%; padding: 16px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 2rem; font-weight: 700; letter-spacing: 8px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg); margin-bottom: 16px; }
+        #pin-error { font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; color: var(--red); font-weight: 700; margin-bottom: 12px; display: none; }
+        .pin-card .btn-primary { width: 100%; padding: 14px; }
+
+        @media (max-width: 640px) {
+            main { padding: 16px 12px 30px; }
+            .selectores { grid-template-columns: 1fr; }
+            .fila .ins.dobles { grid-template-columns: 1fr; }
+            .nav-link { padding: 8px 8px; font-size: 0.64rem; }
+            .logo { font-size: 1.35rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="pin-overlay">
+    <form class="pin-card" id="pin-form">
+        <h3>🔒 ADMINISTRACIÓN</h3>
+        <input type="password" id="pin-input" maxlength="4" placeholder="····" inputmode="numeric" autocomplete="off">
+        <div id="pin-error">PIN INCORRECTO</div>
+        <button type="submit" class="btn btn-primary">ENTRAR</button>
+    </form>
+</div>
+
+<nav>
+    <a href="/" class="logo-link"><div class="logo">TENIS<span>CLUB</span></div></a>
+    <div class="nav-links">
+        <a href="/admin/" class="nav-link">ADMIN</a>
+        <a href="/admin/jugadores.html" class="nav-link">JUGADORES</a>
+        <a href="/" class="nav-link">← MONITOR</a>
+    </div>
+</nav>
+
+<main>
+    <h1 class="admin-title">CUADROS</h1>
+
+    <section class="panel">
+        <div class="selectores">
+            <div class="campo">
+                <label for="sel-camp">Campeonato</label>
+                <select id="sel-camp"><option value="">Cargando…</option></select>
+            </div>
+            <div class="campo">
+                <label for="sel-cat">Categoría</label>
+                <select id="sel-cat"><option value="">—</option></select>
+            </div>
+        </div>
+    </section>
+
+    <!-- Editor de inscritos (cuando el cuadro aún no existe) -->
+    <section class="panel" id="panel-editor" style="display:none">
+        <div class="panel-title">ARMAR CUADRO</div>
+        <p class="ayuda">
+            Cargá los inscritos <b>en el orden de la llave</b>: el 1 juega contra el 2, el 3 contra el 4, etc.
+            Podés poner BYEs a mano o usar <b>Repartir BYEs</b> para completar el cuadro sin que quede ningún BYE vs BYE.
+            El borrador se guarda en este navegador.
+        </p>
+        <datalist id="dl-jugadores"></datalist>
+        <div id="filas"></div>
+        <div class="barra">
+            <button class="btn" id="btn-add">+ INSCRITO</button>
+            <button class="btn" id="btn-add-bye">+ BYE</button>
+            <div class="campo">
+                <label for="sel-tamano">Tamaño</label>
+                <select id="sel-tamano"></select>
+            </div>
+            <button class="btn" id="btn-repartir">↯ REPARTIR BYES</button>
+            <button class="btn btn-danger" id="btn-vaciar">VACIAR</button>
+            <button class="btn btn-primary" id="btn-generar">GENERAR CUADRO</button>
+        </div>
+        <div class="msg" id="msg-editor"></div>
+    </section>
+
+    <!-- Cuadro generado -->
+    <section class="panel" id="panel-cuadro" style="display:none">
+        <div class="panel-title">CUADRO</div>
+        <p class="ayuda">Los resultados se cargan solos cuando el árbitro termina el partido. Desde acá podés dar un W.O. si un partido no se juega,
+            o <b>✎ cambiar jugadores</b> de un partido pendiente (por ejemplo, si un inscrito fue reemplazado).</p>
+        <div class="aviso" id="aviso-sync" style="display:none">
+            <span id="aviso-sync-txt"></span>
+            <button class="btn" id="btn-sync">↻ ACTUALIZAR NOMBRES</button>
+        </div>
+        <div class="editor-partido" id="editor-partido" style="display:none"></div>
+        <div id="cuadro"></div>
+        <div class="barra">
+            <button class="btn btn-danger" id="btn-borrar">🗑 BORRAR CUADRO</button>
+        </div>
+        <div class="msg" id="msg-cuadro"></div>
+    </section>
+
+    <!-- Programación: fecha y hora de cada partido -->
+    <section class="panel" id="panel-prog" style="display:none">
+        <div class="panel-title">PROGRAMACIÓN</div>
+        <p class="ayuda">Asigná fecha y hora a cada partido (se guarda al cambiar el campo). Se ven en el cuadro y en la pestaña <b>Programación</b> del sitio. Podés programar partidos aunque los jugadores aún no estén definidos.</p>
+        <div id="prog-filas"></div>
+        <div class="msg" id="msg-prog"></div>
+    </section>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, onValue, set, update, remove, serverTimestamp, off }
+  from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { tamanoPara, repartirByes, generarPartidos, renderCuadro, inyectarCss,
+         updatesResultado, updatesDeshacer, esCorregible, totalRondas, nombreRonda, clave,
+         ladoEditable, updatesReemplazarLado, updatesSincronizarNombres } from "/cuadros.js";
+import { nombreCompleto, asignarEtiquetas } from "/jugadores.js";
+
+const firebaseConfig = {
+  apiKey:            "AIzaSyB-W42UCKe0smu8hvquOmVl4fGdtBgBiWY",
+  authDomain:        "scoreview-bfd7a.firebaseapp.com",
+  databaseURL:       "https://scoreview-bfd7a-default-rtdb.firebaseio.com/",
+  projectId:         "scoreview-bfd7a",
+  storageBucket:     "scoreview-bfd7a.firebasestorage.app",
+  messagingSenderId: "535821883948",
+  appId:             "1:535821883948:web:da1d271013dfacee4bcf89"
+};
+const ADMIN_PIN = "1234";
+const SESSION_KEY = "admin_ok";
+
+const $ = id => document.getElementById(id);
+const db = getDatabase(initializeApp(firebaseConfig));
+inyectarCss();
+
+let campeonatos = {}, categorias = {}, jugadores = [];
+let cuadroActual = null;
+let cuadroRef = null;
+let filas = [];   // [{ bye: true } | { t1: '', t2: '' }]
+
+// ─── PIN ─────────────────────────────────────────────────────────────────
+let iniciado = false;
+function desbloquear() {
+  $('pin-overlay').classList.add('oculto');
+  if (iniciado) return;
+  iniciado = true;
+  onValue(ref(db, 'campeonatos'), s => { campeonatos = s.val() || {}; renderSelCamp(); });
+  onValue(ref(db, 'categorias'),  s => { categorias  = s.val() || {}; renderSelCat(); refrescarEtiquetas(); });
+  onValue(ref(db, 'jugadores'),   s => { cargarJugadores(s.val() || {}); });
+}
+let sesionOk = false;
+try { sesionOk = sessionStorage.getItem(SESSION_KEY) === '1'; } catch {}
+if (sesionOk) desbloquear(); else setTimeout(() => $('pin-input').focus(), 100);
+$('pin-form').addEventListener('submit', e => {
+  e.preventDefault();
+  if ($('pin-input').value.trim() === ADMIN_PIN) {
+    try { sessionStorage.setItem(SESSION_KEY, '1'); } catch {}
+    desbloquear();
+  } else {
+    $('pin-error').style.display = 'block';
+    $('pin-input').value = '';
+  }
+});
+
+// ─── Utilidades ──────────────────────────────────────────────────────────
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .toLowerCase().replace(/\s+/g, ' ').trim();
+function msg(id, texto, tipo = 'ok') { const el = $(id); el.textContent = texto; el.className = 'msg ' + tipo; }
+
+function cargarJugadores(data) {
+  const lista = Object.entries(data).map(([id, j]) => ({
+    id, nombre: j.nombre || '', apellidos: j.apellidos || '', club: j.club || '', categoria_id: j.categoria_id || '' }));
+  lista.sort((a, b) => norm(a.apellidos).localeCompare(norm(b.apellidos), 'es')
+    || norm(a.nombre).localeCompare(norm(b.nombre), 'es'));
+  jugadores = lista;
+  refrescarEtiquetas();
+}
+// Etiquetas únicas del autocompletado (desempata con club → categoría → número)
+function refrescarEtiquetas() {
+  asignarEtiquetas(jugadores, id => categorias[id]?.nombre || '');
+  $('dl-jugadores').innerHTML = jugadores.map(j => `<option value="${esc(j.etiqueta)}">${esc(j.club)}</option>`).join('');
+  renderFilas();
+  revisarNombres();
+}
+const resolver = t => { const n = norm(t); return n ? jugadores.find(j => norm(j.etiqueta) === n) || null : null; };
+
+const campSel = () => $('sel-camp').value;
+const catSel  = () => $('sel-cat').value;
+const esDobles = () => categorias[catSel()]?.modalidad === 'dobles';
+const claveBorrador = () => `borrador_cuadro_${campSel()}_${catSel()}`;
+
+// ─── Selectores ──────────────────────────────────────────────────────────
+function renderSelCamp() {
+  const sel = $('sel-camp'); const actual = sel.value;
+  const lista = Object.entries(campeonatos)
+    .sort(([, a], [, b]) => String(b.fecha_inicio || '').localeCompare(String(a.fecha_inicio || '')));
+  sel.innerHTML = '<option value="">Elegí un campeonato…</option>' +
+    lista.map(([id, c]) => `<option value="${esc(id)}">${esc(c.nombre)}${c.estado === 'finalizado' ? ' (finalizado)' : ''}</option>`).join('');
+  if (campeonatos[actual]) sel.value = actual;
+  renderSelCat();
+}
+function renderSelCat() {
+  const sel = $('sel-cat'); const actual = sel.value;
+  const ids = Object.keys(campeonatos[campSel()]?.categorias || {});
+  sel.innerHTML = ids.length
+    ? '<option value="">Elegí una categoría…</option>' + ids.map(id =>
+        `<option value="${esc(id)}">${esc(categorias[id]?.nombre || '(eliminada)')}</option>`).join('')
+    : '<option value="">El campeonato no tiene categorías</option>';
+  if (ids.includes(actual)) sel.value = actual;
+  else if (ids.length === 1) sel.value = ids[0];
+  escucharCuadro();
+}
+$('sel-camp').addEventListener('change', renderSelCat);
+$('sel-cat').addEventListener('change', escucharCuadro);
+
+let escuchando = '';
+function escucharCuadro() {
+  const path = campSel() && catSel() ? `cuadros/${campSel()}/${catSel()}` : '';
+  if (path === escuchando) return;
+  if (cuadroRef) off(cuadroRef);
+  escuchando = path;
+  cuadroActual = null;
+  progFirma = '';
+  cerrarEditorPartido();
+  if (!path) { ['panel-editor', 'panel-cuadro', 'panel-prog'].forEach(id => { $(id).style.display = 'none'; }); return; }
+  cargarBorrador();
+  cuadroRef = ref(db, path);
+  onValue(cuadroRef, s => { cuadroActual = s.val(); renderEstado(); });
+}
+
+function renderEstado() {
+  const existe = !!cuadroActual?.partidos;
+  $('panel-editor').style.display = existe ? 'none' : 'block';
+  $('panel-cuadro').style.display = existe ? 'block' : 'none';
+  $('panel-prog').style.display = existe ? 'block' : 'none';
+  if (existe) { renderCuadroAdmin(); renderProgramacion(); } else renderFilas();
+  revisarNombres();
+}
+
+// ─── Editor de inscritos ─────────────────────────────────────────────────
+function cargarBorrador() {
+  filas = [];
+  try { filas = JSON.parse(localStorage.getItem(claveBorrador()) || '[]'); } catch {}
+  if (!Array.isArray(filas)) filas = [];
+}
+function guardarBorrador() {
+  try { localStorage.setItem(claveBorrador(), JSON.stringify(filas)); } catch {}
+}
+
+function renderTamanos() {
+  const sel = $('sel-tamano'); const actual = Number(sel.value);
+  const min = tamanoPara(Math.max(filas.length, 2));
+  const ops = []; for (let t = min; t <= Math.max(64, min); t *= 2) ops.push(t);
+  sel.innerHTML = ops.map(t => `<option value="${t}">${t}</option>`).join('');
+  sel.value = ops.includes(actual) ? actual : min;
+}
+
+function renderFilas() {
+  if (!$('filas')) return;
+  renderTamanos();
+  const dobles = esDobles();
+  if (filas.length === 0) {
+    $('filas').innerHTML = '<div class="lista-vacia">AGREGÁ INSCRITOS CON “+ INSCRITO”</div>';
+    return;
+  }
+  $('filas').innerHTML = filas.map((f, i) => `
+    <div class="fila ${f.bye ? 'bye' : ''} ${i % 2 === 1 ? 'par-fin' : ''}" data-i="${i}">
+      <span class="num">${i + 1}</span>
+      ${f.bye ? '<span class="bye-txt">BYE</span>' : `
+        <div class="ins ${dobles ? 'dobles' : ''}">
+          <input data-campo="t1" value="${esc(f.t1)}" list="dl-jugadores" placeholder="Jugador…" class="${resolver(f.t1) ? 'ok' : ''}" autocomplete="off">
+          ${dobles ? `<input data-campo="t2" value="${esc(f.t2)}" list="dl-jugadores" placeholder="Pareja…" class="${resolver(f.t2) ? 'ok' : ''}" autocomplete="off">` : ''}
+        </div>`}
+      <div class="acc">
+        <button data-acc="up" title="Subir">↑</button>
+        <button data-acc="down" title="Bajar">↓</button>
+        <button data-acc="del" class="x" title="Quitar">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+$('filas').addEventListener('input', e => {
+  const inp = e.target.closest('input[data-campo]'); if (!inp) return;
+  const i = Number(inp.closest('.fila').dataset.i);
+  filas[i][inp.dataset.campo] = inp.value;
+  inp.classList.toggle('ok', !!resolver(inp.value));
+  guardarBorrador();
+});
+$('filas').addEventListener('click', e => {
+  const b = e.target.closest('button[data-acc]'); if (!b) return;
+  const i = Number(b.closest('.fila').dataset.i);
+  if (b.dataset.acc === 'del') filas.splice(i, 1);
+  if (b.dataset.acc === 'up' && i > 0) [filas[i - 1], filas[i]] = [filas[i], filas[i - 1]];
+  if (b.dataset.acc === 'down' && i < filas.length - 1) [filas[i + 1], filas[i]] = [filas[i], filas[i + 1]];
+  guardarBorrador(); renderFilas();
+});
+$('btn-add').addEventListener('click', () => {
+  filas.push({ t1: '', t2: '' }); guardarBorrador(); renderFilas();
+  const ins = $('filas').querySelectorAll('input[data-campo="t1"]'); ins[ins.length - 1]?.focus();
+});
+$('btn-add-bye').addEventListener('click', () => { filas.push({ bye: true }); guardarBorrador(); renderFilas(); });
+$('btn-vaciar').addEventListener('click', () => {
+  if (!filas.length || !confirm('¿Vaciar la lista de inscritos?')) return;
+  filas = []; guardarBorrador(); renderFilas();
+});
+$('btn-repartir').addEventListener('click', () => {
+  const inscritos = filas.filter(f => !f.bye);
+  try {
+    const tam = Number($('sel-tamano').value);
+    filas = repartirByes(inscritos, Math.max(tam, tamanoPara(Math.max(inscritos.length, 2))));
+    guardarBorrador(); renderFilas();
+    msg('msg-editor', '✓ BYES REPARTIDOS');
+  } catch (err) { msg('msg-editor', err.message.toUpperCase(), 'error'); }
+});
+
+// Fila → Lado del cuadro
+function filaALado(f, n) {
+  if (f.bye) return { bye: true };
+  const textos = (esDobles() ? [f.t1, f.t2] : [f.t1]).map(t => String(t || '').trim()).filter(Boolean);
+  if (!textos.length) throw new Error(`El lugar ${n} está vacío`);
+  const ids = {}; const nombres = [];
+  textos.forEach(t => {
+    const j = resolver(t);
+    if (j) { ids[j.id] = true; nombres.push(nombreCompleto(j)); } else nombres.push(t);
+  });
+  return Object.keys(ids).length ? { nombre: nombres.join(' / '), ids } : { nombre: nombres.join(' / ') };
+}
+
+$('btn-generar').addEventListener('click', async () => {
+  try {
+    const tam = Number($('sel-tamano').value);
+    let slots = filas.map((f, i) => filaALado(f, i + 1));
+    if (slots.length > tam) throw new Error('Hay más lugares que el tamaño del cuadro');
+    while (slots.length < tam) slots.push({ bye: true });
+    // Jugador repetido
+    const vistos = new Set();
+    slots.forEach(s => Object.keys(s.ids || {}).forEach(id => {
+      if (vistos.has(id)) throw new Error('Hay un jugador repetido en el cuadro');
+      vistos.add(id);
+    }));
+    const partidos = generarPartidos(slots, tam);
+    const reales = slots.filter(s => !s.bye).length;
+    if (!confirm(`¿Generar cuadro de ${tam} con ${reales} inscritos y ${tam - reales} BYEs?`)) return;
+    await set(ref(db, `cuadros/${campSel()}/${catSel()}`), { tamano: tam, generado: serverTimestamp(), partidos });
+    msg('msg-editor', '');
+  } catch (err) { msg('msg-editor', err.message.toUpperCase(), 'error'); }
+});
+
+// ─── Cuadro generado ─────────────────────────────────────────────────────
+function renderCuadroAdmin() {
+  $('cuadro').innerHTML = renderCuadro(cuadroActual, {
+    acciones: (key, m) => {
+      if (m.walkover === 'bye') return '';
+      const editar = ['a', 'b'].some(l => ladoEditable(cuadroActual, key, l))
+        ? `<button data-key="${key}" data-editar="1" title="Cambiar los jugadores de este partido">✎ JUGADORES</button>` : '';
+      if (!m.a?.nombre || !m.b?.nombre) return editar ? `<div class="cuadro-acciones">${editar}</div>` : '';
+      if (m.estado === 'terminado' && !esCorregible(cuadroActual, key)) return '';
+      const etiqueta = m.estado === 'terminado' ? 'CORREGIR' : 'W.O.';
+      const deshacer = m.estado === 'terminado' || m.estado === 'en_juego'
+        ? `<button data-key="${key}" data-deshacer="1" title="Volver a pendiente, sin resultado">↺ DESHACER</button>` : '';
+      return `<div class="cuadro-acciones">
+        <button data-key="${key}" data-gana="a">${etiqueta}: GANA A</button>
+        <button data-key="${key}" data-gana="b">${etiqueta}: GANA B</button>
+        ${deshacer}${editar}
+      </div>`;
+    }
+  });
+}
+
+// Deshacer: el partido vuelve a pendiente y el ganador sale de la ronda siguiente.
+// Si tenía un registro en el historial, se ofrece borrarlo también.
+async function deshacerPartido(key) {
+  const m = cuadroActual.partidos[key];
+  const base = `cuadros/${campSel()}/${catSel()}`;
+  const accion = m.estado === 'en_juego' ? 'liberar (quedó EN JUEGO)' : 'deshacer el resultado de';
+  if (!confirm(`¿${accion[0].toUpperCase() + accion.slice(1)} ${key}: ${m.a?.nombre} vs ${m.b?.nombre}?\n\nQuedará pendiente, sin resultado.`)) return;
+  try {
+    const upd = updatesDeshacer(base, cuadroActual, key);
+    if (m.historial_id && confirm('Este partido también está guardado en el historial (cuenta para el ranking).\n\n¿Borrarlo del historial?\n\nACEPTAR = borrar · CANCELAR = conservarlo')) {
+      upd[`historial/${m.historial_id}`] = null;
+    }
+    await update(ref(db), upd);
+    msg('msg-cuadro', `✓ ${key} DESHECHO`);
+  } catch (err) { msg('msg-cuadro', err.message.toUpperCase(), 'error'); }
+}
+
+$('cuadro').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-key]'); if (!b || !cuadroActual) return;
+  if (b.dataset.deshacer) { deshacerPartido(b.dataset.key); return; }
+  if (b.dataset.editar) { abrirEditorPartido(b.dataset.key); return; }
+  const key = b.dataset.key, gana = b.dataset.gana;
+  const m = cuadroActual.partidos[key];
+  if (!confirm(`¿Dar por ganador a ${m[gana].nombre} en ${key}?`)) return;
+  const base = `cuadros/${campSel()}/${catSel()}`;
+  // W.O. limpia sets; una corrección conserva los sets jugados y solo cambia el ganador
+  const upd = updatesResultado(base, cuadroActual, key, gana,
+    m.estado === 'terminado' ? {} : { walkover: 'wo', sets: null, retiro: null });
+  try { await update(ref(db), upd); msg('msg-cuadro', `✓ ${key} ACTUALIZADO`); }
+  catch (err) { msg('msg-cuadro', 'ERROR: ' + err.message, 'error'); }
+});
+
+// ─── Nombres desactualizados ─────────────────────────────────────────────
+// El cuadro guarda una copia del nombre de cada jugador. Si en /jugadores se editó un
+// nombre (o se cargó en la base alguien que estaba como texto libre), se ofrece actualizar.
+let syncPendiente = null;
+function revisarNombres() {
+  syncPendiente = null;
+  if (!cuadroActual?.partidos || !jugadores.length) { $('aviso-sync').style.display = 'none'; return; }
+  const porId = Object.fromEntries(jugadores.map(j => [j.id, j]));
+  const r = updatesSincronizarNombres(`cuadros/${campSel()}/${catSel()}`, cuadroActual, porId, resolver);
+  if (!r.cambios.length) { $('aviso-sync').style.display = 'none'; return; }
+  syncPendiente = r;
+  $('aviso-sync-txt').textContent = `⚠ ${r.cambios.length} nombre${r.cambios.length === 1 ? '' : 's'} del cuadro no coincide${r.cambios.length === 1 ? '' : 'n'} con la base de jugadores.`;
+  $('aviso-sync').style.display = 'flex';
+}
+$('btn-sync').addEventListener('click', async () => {
+  if (!syncPendiente) return;
+  if (!confirm('Se actualizará el cuadro:\n\n' + syncPendiente.cambios.map(c => '· ' + c).join('\n') + '\n\n¿Continuar?')) return;
+  try { await update(ref(db), syncPendiente.upd); msg('msg-cuadro', '✓ NOMBRES ACTUALIZADOS'); }
+  catch (err) { msg('msg-cuadro', 'ERROR: ' + err.message, 'error'); }
+});
+
+// ─── Cambiar jugadores de un partido pendiente ───────────────────────────
+let editandoKey = '';
+function cerrarEditorPartido() { editandoKey = ''; $('editor-partido').style.display = 'none'; $('editor-partido').innerHTML = ''; }
+
+// Textos para precargar un lado: etiquetas de la base si tiene ids, si no el texto libre
+function textosLado(l) {
+  const ids = Object.keys(l?.ids || {});
+  const porId = Object.fromEntries(jugadores.map(j => [j.id, j]));
+  if (ids.length && ids.every(id => porId[id])) {
+    const partes = String(l.nombre || '').split(' / ').map(norm);
+    const pos = id => { const i = partes.indexOf(norm(nombreCompleto(porId[id]))); return i < 0 ? 99 : i; };
+    return ids.sort((x, y) => pos(x) - pos(y)).map(id => porId[id].etiqueta);
+  }
+  return String(l?.nombre || '').split(' / ');
+}
+
+function abrirEditorPartido(key) {
+  const m = cuadroActual?.partidos?.[key]; if (!m) return;
+  editandoKey = key;
+  const dobles = esDobles();
+  const lado = l => {
+    if (!ladoEditable(cuadroActual, key, l)) {
+      const txt = m[l]?.bye ? 'BYE' : (m[l]?.nombre || 'Por definir');
+      return `<div class="ep-lado"><span class="k">${l.toUpperCase()}</span><span class="fijo">${esc(txt)} (no se puede cambiar)</span></div>`;
+    }
+    const [t1 = '', t2 = ''] = textosLado(m[l]);
+    return `<div class="ep-lado ${dobles ? '' : 'singles'}">
+      <span class="k">${l.toUpperCase()}</span>
+      <input data-lado="${l}" data-campo="t1" value="${esc(t1)}" list="dl-jugadores" placeholder="Jugador…" class="${resolver(t1) ? 'ok' : ''}" autocomplete="off">
+      ${dobles ? `<input data-lado="${l}" data-campo="t2" value="${esc(t2)}" list="dl-jugadores" placeholder="Pareja…" class="${resolver(t2) ? 'ok' : ''}" autocomplete="off">` : ''}
+    </div>`;
+  };
+  $('editor-partido').innerHTML = `
+    <h4>✎ JUGADORES DE ${esc(key)} · ${esc(nombreRonda(cuadroActual.tamano, m.ronda))}</h4>
+    ${lado('a')}${lado('b')}
+    <div class="barra">
+      <button class="btn btn-primary" id="ep-guardar">GUARDAR</button>
+      <button class="btn" id="ep-cancelar">CANCELAR</button>
+    </div>`;
+  $('editor-partido').style.display = 'block';
+  $('editor-partido').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+$('editor-partido').addEventListener('input', e => {
+  const inp = e.target.closest('input[data-campo]'); if (inp) inp.classList.toggle('ok', !!resolver(inp.value));
+});
+$('editor-partido').addEventListener('click', async e => {
+  if (e.target.id === 'ep-cancelar') { cerrarEditorPartido(); return; }
+  if (e.target.id !== 'ep-guardar') return;
+  const key = editandoKey, m = cuadroActual?.partidos?.[key];
+  if (!m) { cerrarEditorPartido(); return; }
+  try {
+    const base = `cuadros/${campSel()}/${catSel()}`;
+    const nuevos = {};
+    ['a', 'b'].filter(l => ladoEditable(cuadroActual, key, l)).forEach(l => {
+      const val = c => $('editor-partido').querySelector(`input[data-lado="${l}"][data-campo="${c}"]`)?.value || '';
+      nuevos[l] = filaALado({ t1: val('t1'), t2: val('t2') }, `${key} ${l.toUpperCase()}`);
+    });
+    // Jugador repetido: los reemplazados salen del cuadro, el resto sigue ocupando su lugar
+    const salen = new Set(Object.keys(nuevos).flatMap(l => Object.keys(m[l]?.ids || {})));
+    const ocupados = new Set();
+    Object.entries(cuadroActual.partidos).forEach(([k, p]) => ['a', 'b'].forEach(l => {
+      if (k === key && nuevos[l]) return;
+      Object.keys(p[l]?.ids || {}).forEach(id => { if (!salen.has(id)) ocupados.add(id); });
+    }));
+    const entran = Object.values(nuevos).flatMap(n => Object.keys(n.ids || {}));
+    if (new Set(entran).size !== entran.length || entran.some(id => ocupados.has(id))) {
+      throw new Error('Ese jugador ya está en el cuadro');
+    }
+    const upd = {};
+    Object.entries(nuevos).forEach(([l, n]) => Object.assign(upd, updatesReemplazarLado(base, cuadroActual, key, l, n)));
+    await update(ref(db), upd);
+    cerrarEditorPartido();
+    msg('msg-cuadro', `✓ JUGADORES DE ${key} ACTUALIZADOS`);
+  } catch (err) { msg('msg-cuadro', err.message.toUpperCase(), 'error'); }
+});
+
+// ─── Programación (fecha/hora por partido) ───────────────────────────────
+// Se reconstruye el HTML solo si cambian los partidos/nombres; si no, se actualizan
+// los valores en el lugar para no perder el foco mientras se edita.
+let progFirma = '';
+function renderProgramacion() {
+  const c = cuadroActual;
+  const nombre = l => l?.nombre ? esc(l.nombre) : (l?.bye ? 'BYE' : '<i>Por definir</i>');
+  const filasProg = [];
+  for (let r = 1; r <= totalRondas(c.tamano); r++) {
+    const n = c.tamano / Math.pow(2, r);
+    const items = [];
+    for (let p = 1; p <= n; p++) {
+      const key = clave(r, p), m = c.partidos[key] || {};
+      if (m.walkover === 'bye') continue;
+      items.push({ key, m });
+    }
+    if (items.length) filasProg.push({ r, items });
+  }
+  const firma = JSON.stringify(filasProg.map(g => g.items.map(({ key, m }) => [key, m.a?.nombre, m.b?.nombre, m.estado])));
+  if (firma !== progFirma) {
+    progFirma = firma;
+    $('prog-filas').innerHTML = filasProg.map(g => `
+      <div class="prog-ronda">${nombreRonda(c.tamano, g.r)}</div>
+      ${g.items.map(({ key, m }) => `
+        <div class="prog-fila ${m.estado === 'terminado' ? 'terminado' : ''}" data-key="${key}">
+          <span class="k">${key}</span>
+          <span class="vs">${nombre(m.a)} <b>vs</b> ${nombre(m.b)}</span>
+          <input type="date" data-campo="fecha" aria-label="Fecha ${key}">
+          <input type="time" data-campo="hora" step="300" aria-label="Hora ${key}">
+          <button data-quitar="${key}" title="Quitar fecha y hora">✕</button>
+        </div>`).join('')}`).join('');
+  }
+  $('prog-filas').querySelectorAll('.prog-fila').forEach(fila => {
+    const m = c.partidos[fila.dataset.key] || {};
+    fila.querySelectorAll('input').forEach(inp => {
+      if (inp !== document.activeElement) inp.value = m[inp.dataset.campo] || '';
+    });
+  });
+}
+
+$('prog-filas').addEventListener('change', async e => {
+  const inp = e.target.closest('input[data-campo]'); if (!inp) return;
+  const key = inp.closest('.prog-fila').dataset.key;
+  try {
+    await update(ref(db, `cuadros/${campSel()}/${catSel()}/partidos/${key}`), { [inp.dataset.campo]: inp.value || null });
+    msg('msg-prog', `✓ ${key} PROGRAMADO`);
+  } catch (err) { msg('msg-prog', 'ERROR: ' + err.message, 'error'); }
+});
+$('prog-filas').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-quitar]'); if (!b) return;
+  const key = b.dataset.quitar;
+  try {
+    await update(ref(db, `cuadros/${campSel()}/${catSel()}/partidos/${key}`), { fecha: null, hora: null });
+    msg('msg-prog', `✓ ${key} SIN PROGRAMAR`);
+  } catch (err) { msg('msg-prog', 'ERROR: ' + err.message, 'error'); }
+});
+
+$('btn-borrar').addEventListener('click', async () => {
+  if (!confirm('¿Borrar este cuadro?\n\nSe pierden los cruces y resultados del cuadro (los partidos jugados siguen en el historial).')) return;
+  if (!confirm('Confirmá de nuevo: esta acción no se puede deshacer.')) return;
+  try { await remove(ref(db, `cuadros/${campSel()}/${catSel()}`)); }
+  catch (err) { msg('msg-cuadro', 'ERROR: ' + err.message, 'error'); }
+});
+</script>
+</body>
+</html>

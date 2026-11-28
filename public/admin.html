@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Admin · Marcador Tenis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --green:    #1a7a3c;
+            --green-bg: #e8f5ed;
+            --yellow:   #8a6200;
+            --yellow-bg:#fff8e1;
+            --red:      #c0180e;
+            --red-bg:   #fdecea;
+
+            --bg:       #f0f0f0;
+            --surface:  #ffffff;
+            --surface2: #e8e8e8;
+            --border:   #cccccc;
+            --border2:  #b0b0b0;
+            --text:     #111111;
+            --text2:    #444444;
+            --muted:    #777777;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            height: 62px;
+            background: var(--surface);
+            border-bottom: 2px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        nav .logo {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.7rem;
+            letter-spacing: 3px;
+            color: var(--green);
+        }
+
+        nav .logo span { color: var(--text); }
+
+        .logo-link {
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        nav .nav-back {
+            padding: 9px 20px;
+            border-radius: 8px;
+            border: 2px solid var(--border);
+            background: transparent;
+            color: var(--muted);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        nav .nav-back:hover {
+            border-color: var(--green);
+            color: var(--green);
+            background: var(--green-bg);
+        }
+
+        .admin-container {
+            flex: 1;
+            width: 100%;
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 22px 20px 28px;
+        }
+
+        .admin-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.7rem;
+            letter-spacing: 4px;
+            color: var(--text);
+            margin-bottom: 16px;
+        }
+
+        .admin-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .btn-delete-all {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 10px;
+            border: 2px solid var(--red);
+            background: var(--red-bg);
+            color: var(--red);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-delete-all:hover {
+            background: var(--red);
+            color: #fff;
+        }
+
+        .historial-section { width: 100%; }
+
+        .historial-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.3rem;
+            letter-spacing: 4px;
+            color: var(--text);
+            margin-bottom: 14px;
+        }
+
+        #historial-lista {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .historial-item {
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        .historial-content {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 16px;
+            min-width: 0;
+        }
+
+        .h-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 72px;
+        }
+
+        .h-cancha {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--green);
+        }
+
+        .h-hora {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--muted);
+        }
+
+        .h-fase {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--yellow);
+        }
+
+        .h-jugadores {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+        }
+
+        .h-jugador-row {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text2);
+        }
+
+        .h-jugador-row.ganador {
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        .h-jugador-row.perdedor { color: var(--muted); }
+
+        .h-crown { font-size: 0.8rem; }
+
+        .h-retiro-tag {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.6rem;
+            font-weight: 700;
+            color: var(--red);
+            border: 2px solid var(--red);
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+
+        .h-scores {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            align-items: flex-end;
+        }
+
+        .h-sets-row { display: flex; gap: 5px; }
+
+        .h-set {
+            width: 26px;
+            height: 26px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .h-set.won {
+            background: var(--green-bg);
+            color: var(--green);
+            border: 2px solid var(--green);
+        }
+
+        .h-set.lost {
+            background: var(--surface2);
+            color: var(--muted);
+            border: 2px solid var(--border);
+        }
+
+        .btn-delete-item {
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 2px solid var(--red);
+            background: transparent;
+            color: var(--red);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-delete-item:hover {
+            background: var(--red-bg);
+        }
+
+        #historial-vacio {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--muted);
+            text-align: center;
+            padding: 28px 8px;
+        }
+
+        @media (max-width: 760px) {
+            .admin-container { padding: 18px 14px 24px; }
+
+            .admin-title {
+                font-size: 1.4rem;
+                letter-spacing: 3px;
+            }
+
+            .historial-item {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .historial-content {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .h-scores {
+                align-items: flex-start;
+            }
+
+            .btn-delete-item {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a href="/" class="logo-link" aria-label="Ir al monitor principal">
+        <div class="logo">TENIS<span>CLUB</span></div>
+    </a>
+    <a href="/" class="nav-back">← VOLVER</a>
+</nav>
+
+<div class="admin-container">
+    <h1 class="admin-title">⚠ ADMINISTRACIÓN DE HISTORIAL</h1>
+
+    <div class="admin-controls">
+        <button class="btn-delete-all" onclick="confirmarNuevoDia()">↺ NUEVO DÍA · LIBERAR CANCHAS</button>
+    </div>
+
+    <div class="historial-section">
+        <div class="historial-title" id="historial-title-hidden" style="display: none;">PARTIDOS GUARDADOS</div>
+        <div id="historial-lista">
+            <div id="historial-vacio">Cargando partidos...</div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+import { initializeApp }   from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, get, update, onValue }
+  from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { updatesDeshacer } from "/cuadros.js";
+
+const firebaseConfig = {
+  apiKey:            "AIzaSyB-W42UCKe0smu8hvquOmVl4fGdtBgBiWY",
+  authDomain:        "scoreview-bfd7a.firebaseapp.com",
+  databaseURL:       "https://scoreview-bfd7a-default-rtdb.firebaseio.com/",
+  projectId:         "scoreview-bfd7a",
+  storageBucket:     "scoreview-bfd7a.firebasestorage.app",
+  messagingSenderId: "535821883948",
+  appId:             "1:535821883948:web:da1d271013dfacee4bcf89"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+
+const CANCHAS = ['cancha_1', 'cancha_2', 'cancha_3', 'cancha_4'];
+
+// Escuchar cambios en historial
+let historialData = {};
+onValue(ref(db, 'historial'), snap => { historialData = snap.val() || {}; renderHistorial(snap.val()); });
+
+function renderHistorial(data) {
+  const lista = document.getElementById('historial-lista');
+  const titulo = document.getElementById('historial-title-hidden');
+
+  if (!data) {
+    lista.innerHTML = '<div id="historial-vacio">NO HAY PARTIDOS GUARDADOS</div>';
+    titulo.style.display = 'none';
+    return;
+  }
+
+  // Convertir objeto Firebase a array ordenado por timestamp desc
+  const partidos = Object.entries(data)
+    .map(([id, p]) => ({ id, ...p }))
+    .sort((a, b) => b.timestamp - a.timestamp);
+
+  if (partidos.length === 0) {
+    lista.innerHTML = '<div id="historial-vacio">NO HAY PARTIDOS GUARDADOS</div>';
+    titulo.style.display = 'none';
+    return;
+  }
+
+  titulo.style.display = 'block';
+  lista.innerHTML = '';
+
+  partidos.forEach(p => {
+    const nA = p.nombre_a, nB = p.nombre_b;
+    const ganA = p.ganador === 'a', ganB = p.ganador === 'b';
+    const sets = p.sets || [];
+    const cancha = p.cancha.replace('_', ' ').toUpperCase();
+
+    // Filas de sets para cada jugador
+    const setsRowA = sets.map(s => `<div class="h-set ${s.a > s.b ? 'won' : 'lost'}">${s.a}</div>`).join('');
+    const setsRowB = sets.map(s => `<div class="h-set ${s.b > s.a ? 'won' : 'lost'}">${s.b}</div>`).join('');
+
+    const retiroTagA = (p.retiro && p.retira === nA) ? '<span class="h-retiro-tag">RET</span>' : '';
+    const retiroTagB = (p.retiro && p.retira === nB) ? '<span class="h-retiro-tag">RET</span>' : '';
+
+    const item = document.createElement('div');
+    item.className = 'historial-item';
+    item.innerHTML = `
+      <div class="historial-content">
+        <div class="h-meta">
+          <span class="h-cancha">${cancha}</span>
+          <span class="h-fase">${p.fase || ''}</span>
+          <span class="h-hora">${p.hora}</span>
+        </div>
+        <div class="h-jugadores">
+          <div class="h-jugador-row ${ganA ? 'ganador' : 'perdedor'}">
+            ${ganA ? '<span class="h-crown">🏆</span>' : ''} ${nA} ${retiroTagA}
+          </div>
+          <div class="h-jugador-row ${ganB ? 'ganador' : 'perdedor'}">
+            ${ganB ? '<span class="h-crown">🏆</span>' : ''} ${nB} ${retiroTagB}
+          </div>
+        </div>
+        <div class="h-scores">
+          <div class="h-sets-row">${setsRowA}</div>
+          <div class="h-sets-row">${setsRowB}</div>
+        </div>
+      </div>
+      <button class="btn-delete-item" onclick="borrarPartido('${p.id}')">✕ ELIMINAR</button>
+    `;
+    lista.appendChild(item);
+  });
+}
+
+// Si el partido era de un cuadro, se deshace también allí (vuelve a pendiente y
+// el ganador sale de la ronda siguiente), en el mismo update atómico.
+window.borrarPartido = async function(id) {
+  const p = historialData[id] || {};
+  const enCuadro = p.cuadro_partido && p.campeonato_id && p.categoria_id;
+  if (!confirm(enCuadro
+    ? `¿Eliminar este partido?\n\nEra el partido ${p.cuadro_partido} del cuadro: se deshará también en el cuadro y quedará pendiente.`
+    : "¿Confirmar eliminación de este partido?")) return;
+
+  const upd = { [`historial/${id}`]: null };
+  if (enCuadro) {
+    const base = `cuadros/${p.campeonato_id}/${p.categoria_id}`;
+    try {
+      const cuadro = (await get(ref(db, base))).val();
+      const m = cuadro?.partidos?.[p.cuadro_partido];
+      // Solo si el cuadro sigue apuntando a ESTE registro (no a otro partido que lo reemplazó)
+      if (m && m.estado === 'terminado' && m.historial_id === id) {
+        Object.assign(upd, updatesDeshacer(base, cuadro, p.cuadro_partido));
+      }
+    } catch (e) {
+      if (!confirm(`${e.message}\n\n¿Eliminar igual del historial? (el cuadro quedará como está)`)) return;
+    }
+  }
+  try { await update(ref(db), upd); }
+  catch (e) { alert("Error al borrar: " + e.message); }
+};
+
+// El historial ya no se borra en bloque: se conserva para campeonatos y ranking.
+// "Nuevo día" solo libera las canchas; en Resultados se filtra por fecha.
+window.confirmarNuevoDia = function() {
+  const ok = confirm("¿Confirmar NUEVO DÍA?\n\nSe liberarán todas las canchas.\nEl historial de partidos se conserva.");
+  if (!ok) return;
+
+  Promise.all(CANCHAS.map(id =>
+    update(ref(db, `canchas/${id}/config`), { partido_activo: false })
+  )).then(() => {
+    alert("✓ Canchas liberadas");
+  }).catch(e => {
+    alert("Error: " + e.message);
+  });
+};
+</script>
+
+</body>
+</html>

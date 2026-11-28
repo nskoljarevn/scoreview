@@ -1,0 +1,8 @@
+{
+  "scripts": {
+    "start": "servor public index.html 8080 --reload --static"
+  },
+  "dependencies": {
+    "servor": "^4.0.2"
+  }
+}

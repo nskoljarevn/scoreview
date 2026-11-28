@@ -1,0 +1,80 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "canchas": {
+      ".read": true,
+      "$cancha": {
+        ".write": "$cancha.matches(/^cancha_[1-4]$/)"
+      }
+    },
+
+    "historial": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["fecha", "categoria_id", "campeonato_id", "timestamp"],
+      "$partido": {
+        ".validate": "newData.hasChildren(['cancha', 'nombre_a', 'nombre_b'])"
+      }
+    },
+
+    "categorias": {
+      ".read": true,
+      "$id": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['nombre', 'modalidad'])",
+        "nombre":    { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+        "modalidad": { ".validate": "newData.val() === 'singles' || newData.val() === 'dobles'" }
+      }
+    },
+
+    "campeonatos": {
+      ".read": true,
+      "$id": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['nombre', 'estado'])",
+        "nombre": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "estado": { ".validate": "newData.val() === 'borrador' || newData.val() === 'en_curso' || newData.val() === 'finalizado'" }
+      }
+    },
+
+    "cuadros": {
+      ".read": true,
+      "$campId": {
+        "$catId": {
+          ".write": true
+        }
+      }
+    },
+
+    "config": {
+      ".read": true,
+      ".write": true
+    },
+
+    "jugadores": {
+      ".read": true,
+      "$id": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['apellidos'])",
+        "nombre":      { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+        "apellidos":   { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "club":        { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "creado":      { ".validate": "newData.isNumber()" },
+        "actualizado": { ".validate": "newData.isNumber()" },
+        "categoria_id": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40" },
+        "categorias_hist": {
+          "$k": {
+            ".validate": "newData.hasChildren(['categoria_id', 'desde'])",
+            "categoria_id": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "desde":        { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)" },
+            "registrado":   { ".validate": "newData.isNumber()" },
+            "$otro":        { ".validate": false }
+          }
+        },
+        "$otro":       { ".validate": false }
+      }
+    }
+  }
+}
