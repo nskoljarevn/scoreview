@@ -56,7 +56,13 @@
     <input type="date" id="in-fecha" aria-label="Fecha">
   </div>
   <div class="leyenda" id="leyenda"></div>
+  <p class="ayuda">Toca los bloques libres que quieras tomar (puedes elegir varios, de distintas canchas y horas) y luego <b>Reservar</b>.</p>
   <div class="grilla-scroll"><div class="grilla" id="grilla"></div></div>
+  <div class="barra-sel oculto" id="barra-sel" role="region" aria-label="Bloques elegidos" aria-live="polite">
+    <span class="sel-texto" id="sel-texto"></span>
+    <button class="btn chico" type="button" id="btn-sel-limpiar">Limpiar</button>
+    <button class="btn primario" type="button" id="btn-sel-reservar">Reservar</button>
+  </div>
 </main>
 
 <!-- Configuración del club -->

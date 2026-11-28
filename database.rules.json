@@ -132,7 +132,8 @@
                 "tipo":           { ".validate": "newData.val() === 'reserva' || newData.val() === 'clase' || newData.val() === 'torneo' || newData.val() === 'mantencion' || newData.val() === 'bloqueado'" },
                 "titulo":         { ".validate": "newData.isString() && newData.val().length <= 80" },
                 "serie":          { ".validate": "newData.isString() && newData.val().length <= 40" },
-                "base":           { ".validate": "newData.isNumber() && ((!data.parent().exists() && newData.val() === 0) || (data.parent().exists() && newData.val() === data.parent().child('actualizado').val()))" },
+                "grupo":          { ".validate": "newData.isString() && newData.val().length <= 40" },
+                "base":          { ".validate": "newData.isNumber() && ((!data.parent().exists() && newData.val() === 0) || (data.parent().exists() && newData.val() === data.parent().child('actualizado').val()))" },
                 "actualizado":    { ".validate": "newData.val() === now" },
                 "actualizadoPor": { ".validate": "newData.val() === auth.uid" },
                 "$otro":          { ".validate": false }

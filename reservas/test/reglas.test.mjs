@@ -55,7 +55,9 @@ await t("usuario cualquiera NO crea bloque", assertFails(set(ref(rando, B("canch
 await t("admin de otro club NO crea", assertFails(set(ref(adminOtro, B("cancha_1", "2026-12-01", "0930")), nuevo("adminOtro"))));
 await t("superadmin crea", assertSucceeds(set(ref(root, B("cancha_2", "2026-12-01", "0930")), nuevo("root"))));
 await t("NO crear sobre bloque ocupado (base 0)", assertFails(set(ref(adminBP, B("cancha_1", "2026-12-01", "0800")), nuevo("adminBP"))));
-const actual = (await env.withSecurityRulesDisabled(async ctx => (await get(ref(ctx.database(), B("cancha_1", "2026-12-01", "0800")))).val())) ;
+// withSecurityRulesDisabled devuelve Promise<void>: el valor se captura dentro del callback.
+let actual;
+await env.withSecurityRulesDisabled(async ctx => { actual = (await get(ref(ctx.database(), B("cancha_1", "2026-12-01", "0800")))).val(); });
 await t("editar con base correcta", assertSucceeds(set(ref(adminBP, B("cancha_1", "2026-12-01", "0800")), nuevo("adminBP", { base: actual.actualizado, tipo: "clase" }))));
 await t("editar con base vieja falla (conflicto)", assertFails(set(ref(adminBP, B("cancha_1", "2026-12-01", "0800")), nuevo("adminBP", { base: actual.actualizado }))));
 await t("cancha inexistente falla", assertFails(set(ref(adminBP, B("cancha_9", "2026-12-01", "0800")), nuevo("adminBP"))));
@@ -68,6 +70,29 @@ await t("campo extra falla", assertFails(set(ref(adminBP, B("cancha_1", "2026-12
 await t("detalle campo extra falla", assertFails(set(ref(adminBP, D("cancha_1", "2026-12-02", "0800")), { rut: "1-9" })));
 await t("admin libera bloque", assertSucceeds(update(ref(adminBP), { [B("cancha_2", "2026-12-01", "0930")]: null, [D("cancha_2", "2026-12-01", "0930")]: null })));
 await t("admin NO borra día completo", assertFails(set(ref(adminBP, "reservas/bloques/bluepadel/cancha_1/2026-12-01"), null)));
+
+console.log("Varios bloques a la vez");
+const G = (uid, grupo) => nuevo(uid, { grupo });
+await t("admin toma 3 bloques seguidos + otra cancha en un update", assertSucceeds(update(ref(adminBP), {
+  [B("cancha_1", "2026-12-03", "1000")]: G("adminBP", "g1"),
+  [B("cancha_1", "2026-12-03", "1030")]: G("adminBP", "g1"),
+  [B("cancha_1", "2026-12-03", "1100")]: G("adminBP", "g1"),
+  [B("cancha_2", "2026-12-03", "1000")]: G("adminBP", "g1"),
+  [D("cancha_1", "2026-12-03", "1000")]: { nombre: "Ana" },
+})));
+await t("grupo que pisa un bloque ocupado falla", assertFails(update(ref(adminBP), {
+  [B("cancha_1", "2026-12-03", "0930")]: G("adminBP", "g2"),
+  [B("cancha_1", "2026-12-03", "1000")]: G("adminBP", "g2"),
+})));
+let libre;
+await env.withSecurityRulesDisabled(async ctx => { libre = (await get(ref(ctx.database(), B("cancha_1", "2026-12-03", "0930")))).exists(); });
+await t("…y no deja ningún bloque a medias", Promise.resolve().then(() => { if (libre) throw new Error("0930 quedó escrito"); }));
+await t("grupo inválido falla", assertFails(set(ref(adminBP, B("cancha_1", "2026-12-04", "0800")), nuevo("adminBP", { grupo: 5 }))));
+await t("admin libera el grupo completo", assertSucceeds(update(ref(adminBP), {
+  [B("cancha_1", "2026-12-03", "1000")]: null, [B("cancha_1", "2026-12-03", "1030")]: null,
+  [B("cancha_1", "2026-12-03", "1100")]: null, [B("cancha_2", "2026-12-03", "1000")]: null,
+  [D("cancha_1", "2026-12-03", "1000")]: null,
+})));
 
 console.log("Clubes");
 await t("admin edita config", assertSucceeds(update(ref(adminBP, "reservas/clubes/bluepadel"), { config: { apertura: "07:00", cierre: "24:00", duracionMin: 60, zonaHoraria: "America/Santiago" } })));

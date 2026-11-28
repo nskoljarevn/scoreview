@@ -22,7 +22,7 @@ reservas/
 | `reservas/clubes/{club}` | todos | admin del club (editar), superadmin (crear/borrar) | nombre, color, `config` (apertura, cierre, duracionMin, zonaHoraria), `canchas` |
 | `reservas/admins/{club}/{uid}` | el propio usuario, superadmin | superadmin | `true` |
 | `reservas/superadmins/{uid}` | el propio usuario | solo consola / CLI | `true` |
-| `reservas/bloques/{club}/{cancha}/{YYYY-MM-DD}/{HHmm}` | todos | admin del club | tipo, titulo, serie, base, actualizado, actualizadoPor |
+| `reservas/bloques/{club}/{cancha}/{YYYY-MM-DD}/{HHmm}` | todos | admin del club | tipo, titulo, serie, grupo, base, actualizado, actualizadoPor |
 | `reservas/detalle/{club}/{cancha}/{YYYY-MM-DD}/{HHmm}` | admin del club | admin del club | nombre, telefono, email, notas |
 
 - **Bloques públicos, detalle privado.** La ocupación se puede mostrar a cualquiera; los datos
@@ -30,6 +30,10 @@ reservas/
 - **Sin pisarse.** Cada escritura de un bloque lleva `base` = el `actualizado` que tenía al abrirlo
   (0 si estaba libre). Las reglas rechazan la escritura si cambió entremedio, así que dos admins no
   pueden tomar el mismo bloque ni sobrescribirse.
+- **Varios bloques a la vez.** En la agenda se eligen varias celdas libres (de distintas canchas y
+  horas) y se reservan juntas en un solo update multi-ruta, que es atómico: si alguna ya se ocupó,
+  no se guarda ninguna. Quedan unidas por `grupo`, se muestran como una sola reserva y se editan o
+  liberan juntas.
 - **Grilla por club.** Los bloques se generan desde `apertura`, `cierre` y `duracionMin`. Si se
   cambia la duración, los bloques ya creados que no calzan se siguen mostrando (hora en ámbar).
 - **Canchas**: no se borran desde la UI, se desactivan, para no perder el historial.

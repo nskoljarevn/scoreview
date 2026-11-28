@@ -137,6 +137,28 @@ main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 18px; }
 .celda button .quien { font-size: .74rem; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .celda button .serie { font-size: .68rem; color: var(--muted); }
 
+/* Celda libre elegida para reservar */
+.celda button.sel { border-style: solid; border-color: var(--acento); background: var(--acento-bg); }
+.celda button.sel .libre { color: var(--acento); font-weight: 700; }
+/* Bloque que continúa el de arriba (mismo grupo): se ve como una sola reserva */
+.grilla > .celda.cont { padding-top: 0; }
+.grilla > .celda.sigue { padding-bottom: 0; border-bottom-color: transparent; }
+.celda.cont button { border-top: none; border-top-left-radius: 0; border-top-right-radius: 0; }
+.celda.sigue button { border-bottom: none; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+.ayuda { font-size: .8rem; color: var(--muted); margin-bottom: 10px; }
+
+/* Barra de bloques elegidos */
+.barra-sel {
+  position: sticky; bottom: 12px; z-index: 5; margin-top: 12px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; border-radius: var(--radio);
+  background: var(--surface); border: 2px solid var(--acento);
+  box-shadow: 0 8px 24px rgba(0,0,0,.12);
+}
+.sel-texto { margin-right: auto; font-size: .9rem; min-width: 0; }
+.sel-texto small { display: block; font-family: var(--mono); font-size: .72rem; color: var(--muted); margin-top: 2px; }
+
 .vacio { padding: 30px; text-align: center; color: var(--muted); }
 
 /* ── Editor (dialog) ──────────────────────────────────────────── */

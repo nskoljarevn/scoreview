@@ -5,19 +5,24 @@
 //   clubes/{club}                      nombre, color, config{apertura,cierre,duracionMin,zonaHoraria}, canchas{id:{nombre,orden,activa}}
 //   admins/{club}/{uid}: true          quién administra el club (se asigna por consola/CLI)
 //   superadmins/{uid}: true            administra todos los clubes (se asigna por consola/CLI)
-//   bloques/{club}/{cancha}/{fecha}/{HHmm}   público: tipo, titulo, serie, base, actualizado, actualizadoPor
+//   bloques/{club}/{cancha}/{fecha}/{HHmm}   público: tipo, titulo, serie, grupo, base, actualizado, actualizadoPor
 //   detalle/{club}/{cancha}/{fecha}/{HHmm}   solo admins: nombre, telefono, email, notas
 //
 // Concurrencia: cada escritura de un bloque manda `base` = `actualizado` que tenía
 // cuando se abrió (0 si estaba libre). Las reglas rechazan la escritura si alguien
 // lo modificó entremedio, así dos admins no pueden pisarse ni tomar el mismo bloque.
+//
+// Varios bloques a la vez: se seleccionan celdas libres (de cualquier cancha y hora)
+// y se guardan en un solo update multi-ruta, que es atómico: si un bloque ya se
+// ocupó, no se guarda ninguno. Los bloques tomados juntos comparten `grupo`, y al
+// editarlos o liberarlos se actúa sobre todo el grupo del día.
 import { db, auth, RAIZ, EMULADOR } from "./firebase.js";
 import { ref, get, onValue, update, push, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail }
   from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { TIPOS, esc, slotsDelDia, claveAHora, fechaISO, sumarDias, fechaLarga,
-         canchasOrdenadas, clubDesdeUrl, slug } from "./util.js";
+import { TIPOS, esc, slotsDelDia, fechaISO, sumarDias, fechaLarga,
+         canchasOrdenadas, clubDesdeUrl, slug, aMin } from "./util.js";
 
 const $ = id => document.getElementById(id);
 const CLUB = clubDesdeUrl();
@@ -27,7 +32,8 @@ let fecha = fechaISO(new Date());
 let bloques = {};             // { canchaId: { HHmm: bloque } } del día visible
 let detalles = {};            // { canchaId: { HHmm: detalle } }
 let desuscribir = [];         // listeners del día visible
-let editando = null;          // { cancha, clave, inicio, fin, bloque, detalle }
+let editando = null;          // { items: [{ cancha, clave, inicio, fin, bloque, detalle }], existente }
+const seleccion = new Map();  // "cancha|clave" -> { cancha, clave, inicio, fin } celdas libres elegidas
 
 // ─── Pantallas ───────────────────────────────────────────────────────────
 const PANTALLAS = ["pantalla-cargando", "pantalla-mensaje", "pantalla-login", "vista-agenda", "vista-club"];
@@ -133,6 +139,7 @@ for (const t of document.querySelectorAll(".tab")) {
 // ─── Agenda: navegación de fechas ────────────────────────────────────────
 function irA(nueva) {
   fecha = nueva;
+  seleccion.clear();
   $("in-fecha").value = fecha;
   $("titulo-fecha").textContent = fechaLarga(fecha);
   suscribirDia();
@@ -185,38 +192,110 @@ function renderGrilla() {
 
   grilla.style.gridTemplateColumns = `auto repeat(${canchas.length}, minmax(var(--col-min), 1fr))`;
   let html = `<div class="cab"></div>` + canchas.map(c => `<div class="cab">${esc(c.nombre)}</div>`).join("");
-  for (const s of slots) {
+  const grupoAnterior = {};   // canchaId -> grupo del slot de arriba, para unir visualmente
+  slots.forEach((s, i) => {
+    const siguiente = slots[i + 1];
     html += `<div class="hora${s.fueraDeGrilla ? " fuera" : ""}" title="${s.fueraDeGrilla ? "Fuera de la grilla actual" : ""}">
       ${s.inicio}<small>${s.fin}</small></div>`;
     for (const c of canchas) {
       const b = bloques[c.id]?.[s.clave];
       const d = detalles[c.id]?.[s.clave];
       const attrs = `data-cancha="${esc(c.id)}" data-clave="${s.clave}" data-inicio="${s.inicio}" data-fin="${s.fin}"`;
+      const continua = !!b?.grupo && grupoAnterior[c.id] === b.grupo;
+      const sigue = !!b?.grupo && !!siguiente && bloques[c.id]?.[siguiente.clave]?.grupo === b.grupo;
+      grupoAnterior[c.id] = b?.grupo ?? null;
       if (!b) {
-        html += `<div class="celda"><button ${attrs} aria-label="${esc(c.nombre)} ${s.inicio} libre"><span class="libre">Libre</span></button></div>`;
+        const sel = seleccion.has(`${c.id}|${s.clave}`);
+        html += `<div class="celda"><button class="${sel ? "sel" : ""}" ${attrs} aria-pressed="${sel}"
+          aria-label="${esc(c.nombre)} ${s.inicio} libre"><span class="libre">${sel ? "✓ Elegido" : "Libre"}</span></button></div>`;
       } else {
         const t = TIPOS[b.tipo] ?? { etiqueta: b.tipo };
-        html += `<div class="celda"><button class="ocupado" ${attrs} style="--c: var(--t-${b.tipo}); --cbg: var(--t-${b.tipo}-bg)">
-          <span class="tipo">${esc(t.etiqueta)}</span>
+        html += `<div class="celda${continua ? " cont" : ""}${sigue ? " sigue" : ""}"><button class="ocupado" ${attrs} style="--c: var(--t-${b.tipo}); --cbg: var(--t-${b.tipo}-bg)"
+          aria-label="${esc(c.nombre)} ${s.inicio} ${esc(t.etiqueta)}">
+          ${continua ? "" : `<span class="tipo">${esc(t.etiqueta)}</span>
           ${b.titulo ? `<span class="titulo">${esc(b.titulo)}</span>` : ""}
           ${d?.nombre ? `<span class="quien">${esc(d.nombre)}</span>` : ""}
-          ${b.serie ? `<span class="serie">↻ semanal</span>` : ""}
+          ${b.serie ? `<span class="serie">↻ semanal</span>` : ""}`}
         </button></div>`;
       }
     }
-  }
+  });
   grilla.innerHTML = html;
+  renderBarraSeleccion();
 }
 
 $("grilla").addEventListener("click", e => {
   const btn = e.target.closest("button[data-cancha]");
   if (!btn) return;
   const { cancha, clave, inicio, fin } = btn.dataset;
-  abrirEditor({
-    cancha, clave, inicio, fin,
-    bloque: bloques[cancha]?.[clave] ?? null,
-    detalle: detalles[cancha]?.[clave] ?? null,
-  });
+  const bloque = bloques[cancha]?.[clave];
+  if (!bloque) {
+    // Celda libre: se agrega o quita de la selección
+    const k = `${cancha}|${clave}`;
+    if (seleccion.has(k)) seleccion.delete(k);
+    else seleccion.set(k, { cancha, clave, inicio, fin });
+    renderGrilla();
+    return;
+  }
+  // Celda ocupada: se edita el bloque, o todo su grupo si lo tiene
+  const items = [];
+  if (bloque.grupo) {
+    const slotsPorClave = Object.fromEntries(slotsDelDia(club.config, todasLasClaves()).map(s => [s.clave, s]));
+    for (const [cId, delDia] of Object.entries(bloques)) {
+      for (const [k, b] of Object.entries(delDia)) {
+        if (b.grupo !== bloque.grupo) continue;
+        const s = slotsPorClave[k];
+        items.push({ cancha: cId, clave: k, inicio: s.inicio, fin: s.fin, bloque: b, detalle: detalles[cId]?.[k] ?? null });
+      }
+    }
+  } else {
+    items.push({ cancha, clave, inicio, fin, bloque, detalle: detalles[cancha]?.[clave] ?? null });
+  }
+  abrirEditor({ items, existente: true });
+});
+
+function todasLasClaves() {
+  const claves = new Set();
+  for (const delDia of Object.values(bloques)) Object.keys(delDia).forEach(k => claves.add(k));
+  return claves;
+}
+
+// ─── Selección de varios bloques ─────────────────────────────────────────
+const ordenItems = (a, b) =>
+  (club.canchas?.[a.cancha]?.orden ?? 999) - (club.canchas?.[b.cancha]?.orden ?? 999) ||
+  a.cancha.localeCompare(b.cancha) || a.clave.localeCompare(b.clave);
+
+// "Cancha 1 · 08:00–09:30, Cancha 2 · 10:00–10:30": une los bloques seguidos de cada cancha
+function resumenItems(items) {
+  const partes = [];
+  let actual = null;
+  for (const it of [...items].sort(ordenItems)) {
+    if (actual && actual.cancha === it.cancha && actual.fin === it.inicio) { actual.fin = it.fin; continue; }
+    actual = { cancha: it.cancha, inicio: it.inicio, fin: it.fin };
+    partes.push(actual);
+  }
+  return partes.map(p => `${club.canchas?.[p.cancha]?.nombre ?? p.cancha} · ${p.inicio}–${p.fin}`).join(", ");
+}
+
+function duracionTexto(items) {
+  const min = items.reduce((t, it) => t + aMin(it.fin) - aMin(it.inicio), 0);
+  const h = Math.floor(min / 60), m = min % 60;
+  return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
+}
+
+function renderBarraSeleccion() {
+  const n = seleccion.size;
+  $("barra-sel").classList.toggle("oculto", !n);
+  if (!n) return;
+  const items = [...seleccion.values()];
+  $("sel-texto").innerHTML = `<b>${n} bloque${n > 1 ? "s" : ""}</b> · ${duracionTexto(items)}<small>${esc(resumenItems(items))}</small>`;
+}
+
+$("btn-sel-limpiar").addEventListener("click", () => { seleccion.clear(); renderGrilla(); });
+$("btn-sel-reservar").addEventListener("click", () => {
+  if (!seleccion.size) return;
+  const items = [...seleccion.values()].sort(ordenItems).map(it => ({ ...it, bloque: null, detalle: null }));
+  abrirEditor({ items, existente: false });
 });
 
 // ─── Editor de bloque ────────────────────────────────────────────────────
@@ -233,10 +312,14 @@ $("ed-repetir-chk").addEventListener("change", e => $("ed-repetir-n-wrap").class
 
 function abrirEditor(info) {
   editando = info;
-  const { cancha, inicio, fin, bloque, detalle } = info;
-  const nombreCancha = club.canchas?.[cancha]?.nombre ?? cancha;
-  $("ed-titulo").textContent = bloque ? "Editar bloque" : "Nuevo bloque";
-  $("ed-sub").textContent = `${nombreCancha} · ${fechaLarga(fecha)} · ${inicio}–${fin}`;
+  const { items, existente } = info;
+  // El formulario se llena con el primer bloque; en un grupo todos comparten los datos.
+  const { bloque, detalle } = items[0];
+  const n = items.length;
+  $("ed-titulo").textContent = existente
+    ? (n > 1 ? `Editar reserva (${n} bloques)` : "Editar bloque")
+    : (n > 1 ? `Nueva reserva (${n} bloques)` : "Nuevo bloque");
+  $("ed-sub").textContent = `${fechaLarga(fecha)} · ${duracionTexto(items)} — ${resumenItems(items)}`;
 
   const tipo = bloque?.tipo ?? "reserva";
   document.querySelectorAll('input[name="ed-tipo"]').forEach(r => { r.checked = r.value === tipo; });
@@ -247,9 +330,11 @@ function abrirEditor(info) {
   $("ed-notas").value    = detalle?.notas ?? "";
   $("ed-repetir-chk").checked = false;
   $("ed-repetir-n-wrap").classList.add("oculto");
-  $("ed-repetir").classList.toggle("oculto", !!bloque);
-  $("btn-liberar").classList.toggle("oculto", !bloque);
+  $("ed-repetir").classList.toggle("oculto", existente);
+  $("btn-liberar").classList.toggle("oculto", !existente);
+  $("btn-liberar").textContent = n > 1 ? `Liberar ${n} bloques` : "Liberar";
   $("btn-liberar-serie").classList.toggle("oculto", !bloque?.serie);
+  $("btn-liberar-serie").textContent = n > 1 ? "Liberar serie completa" : "Liberar serie";
   $("msg-bloque").textContent = "";
   actualizarVisibilidadDetalle();
   $("dlg-bloque").showModal();
@@ -292,41 +377,65 @@ function updatesBloque(cancha, f, clave, bloque, detalle, base) {
 
 const esConflicto = err => /permission/i.test(err?.code ?? err?.message ?? "");
 
+const nuevaClave = () => push(ref(db, `${RAIZ}/bloques/${CLUB}`)).key;
+
+// Updates de todos los bloques de `items` en la fecha `f`, en un solo objeto (escritura atómica).
+// `conBase`: usar la versión abierta de cada bloque (edición) o 0 (bloques nuevos).
+function updatesItems(items, f, bloque, detalle, conBase) {
+  const updates = {};
+  for (const it of items) {
+    Object.assign(updates, updatesBloque(it.cancha, f, it.clave, bloque, detalle, conBase ? (it.bloque?.actualizado ?? 0) : 0));
+  }
+  return updates;
+}
+
 $("form-bloque").addEventListener("submit", async e => {
   e.preventDefault();
   if (!editando) return;
-  const { cancha, clave, bloque: previo } = editando;
+  const { items, existente } = editando;
+  const previo = items[0].bloque;
   const { bloque, detalle } = datosFormulario();
   if (!bloque.tipo) { $("msg-bloque").textContent = "Elige un tipo de bloque."; return; }
 
-  const repetir = !previo && $("ed-repetir-chk").checked;
+  const repetir = !existente && $("ed-repetir-chk").checked;
   const semanas = repetir ? Math.min(26, Math.max(1, parseInt($("ed-repetir-n").value, 10) || 0)) : 0;
-  if (semanas) bloque.serie = push(ref(db, `${RAIZ}/bloques/${CLUB}`)).key;
+  if (semanas) bloque.serie = nuevaClave();
   else if (previo?.serie) bloque.serie = previo.serie;
+  // Varios bloques tomados juntos quedan unidos por `grupo` (uno distinto por semana)
+  const conGrupo = items.length > 1;
+  if (existente && previo?.grupo) bloque.grupo = previo.grupo;
+  else if (conGrupo) bloque.grupo = nuevaClave();
 
   $("btn-guardar").disabled = true;
   $("msg-bloque").textContent = "";
   try {
-    // Bloque principal: base = versión que se abrió (0 si estaba libre)
+    // Día visible: todos los bloques en una sola escritura atómica
     try {
-      await update(ref(db), updatesBloque(cancha, fecha, clave, bloque, detalle, previo?.actualizado ?? 0));
+      await update(ref(db), updatesItems(items, fecha, bloque, detalle, existente));
     } catch (err) {
-      $("msg-bloque").textContent = esConflicto(err)
-        ? "Otro administrador modificó este bloque recién. Ciérralo y vuelve a abrirlo para ver la versión actual."
-        : `No se pudo guardar: ${err.message}`;
+      $("msg-bloque").textContent = !esConflicto(err)
+        ? `No se pudo guardar: ${err.message}`
+        : existente
+          ? "Otro administrador modificó esta reserva recién. Ciérrala y vuelve a abrirla para ver la versión actual."
+          : items.length > 1
+            ? "Uno de los bloques elegidos ya fue tomado por otro administrador. No se guardó ninguno; revisa la grilla y vuelve a elegir."
+            : "Este bloque ya fue tomado por otro administrador.";
       return;
     }
-    // Repeticiones semanales: cada una solo se crea si ese bloque está libre
+    // Repeticiones semanales: cada semana se crea completa solo si todos sus bloques están libres
     const ocupadas = [];
     for (let i = 1; i <= semanas; i++) {
       const f = sumarDias(fecha, 7 * i);
-      try { await update(ref(db), updatesBloque(cancha, f, clave, bloque, detalle, 0)); }
+      const b = conGrupo ? { ...bloque, grupo: nuevaClave() } : bloque;
+      try { await update(ref(db), updatesItems(items, f, b, detalle, false)); }
       catch (err) { if (esConflicto(err)) ocupadas.push(f); else throw err; }
     }
     if (ocupadas.length) {
-      alertaSuave(`Se guardó, pero ${ocupadas.length} semana(s) ya estaban ocupadas y no se tocaron: ${ocupadas.map(fechaLarga).join(", ")}.`);
+      alertaSuave(`Se guardó, pero ${ocupadas.length} semana(s) tenían bloques ocupados y no se tocaron: ${ocupadas.map(fechaLarga).join(", ")}.`);
     }
+    if (!existente) seleccion.clear();
     cerrarEditor();
+    renderGrilla();
   } catch (err) {
     $("msg-bloque").textContent = `No se pudo guardar: ${err.message}`;
   } finally {
@@ -336,26 +445,30 @@ $("form-bloque").addEventListener("submit", async e => {
 
 $("btn-liberar").addEventListener("click", async () => {
   if (!editando) return;
-  const { cancha, clave } = editando;
-  try {
-    await update(ref(db), { [rutaBloque(cancha, fecha, clave)]: null, [rutaDetalle(cancha, fecha, clave)]: null });
-    cerrarEditor();
-  } catch (err) { $("msg-bloque").textContent = `No se pudo liberar: ${err.message}`; }
+  const updates = {};
+  for (const { cancha, clave } of editando.items) {
+    updates[rutaBloque(cancha, fecha, clave)] = null;
+    updates[rutaDetalle(cancha, fecha, clave)] = null;
+  }
+  try { await update(ref(db), updates); cerrarEditor(); }
+  catch (err) { $("msg-bloque").textContent = `No se pudo liberar: ${err.message}`; }
 });
 
 $("btn-liberar-serie").addEventListener("click", async () => {
-  if (!editando?.bloque?.serie) return;
-  const { cancha, clave, bloque: { serie } } = editando;
-  if (!confirm("¿Liberar este bloque y todas las repeticiones siguientes de la serie?")) return;
+  const serie = editando?.items[0].bloque?.serie;
+  if (!serie) return;
+  if (!confirm("¿Liberar esta reserva y todas las repeticiones siguientes de la serie?")) return;
   const updates = {};
-  // Se revisan hasta 52 semanas hacia adelante; solo se borran las de la misma serie.
+  // Se revisan hasta 52 semanas hacia adelante, en las mismas canchas y horas;
+  // solo se borran los bloques de la misma serie.
   const fechas = Array.from({ length: 53 }, (_, i) => sumarDias(fecha, 7 * i));
-  const snaps = await Promise.all(fechas.map(f => get(ref(db, rutaBloque(cancha, f, clave)))));
+  const pares = fechas.flatMap(f => editando.items.map(it => ({ f, ...it })));
+  const snaps = await Promise.all(pares.map(p => get(ref(db, rutaBloque(p.cancha, p.f, p.clave)))));
   snaps.forEach((s, i) => {
-    if (s.val()?.serie === serie) {
-      updates[rutaBloque(cancha, fechas[i], clave)] = null;
-      updates[rutaDetalle(cancha, fechas[i], clave)] = null;
-    }
+    if (s.val()?.serie !== serie) return;
+    const { cancha, f, clave } = pares[i];
+    updates[rutaBloque(cancha, f, clave)] = null;
+    updates[rutaDetalle(cancha, f, clave)] = null;
   });
   try { await update(ref(db), updates); cerrarEditor(); }
   catch (err) { $("msg-bloque").textContent = `No se pudo liberar la serie: ${err.message}`; }
