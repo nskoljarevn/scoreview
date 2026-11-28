@@ -457,7 +457,11 @@ $('btn-generar').addEventListener('click', async () => {
     const partidos = generarPartidos(slots, tam);
     const reales = slots.filter(s => !s.bye).length;
     if (!confirm(`¿Generar cuadro de ${tam} con ${reales} inscritos y ${tam - reales} BYEs?`)) return;
-    await set(ref(db, `cuadros/${campSel()}/${catSel()}`), { tamano: tam, generado: serverTimestamp(), partidos });
+    // Un cuadro nuevo invalida los votos del anterior
+    await update(ref(db), {
+      [`cuadros/${campSel()}/${catSel()}`]: { tamano: tam, generado: serverTimestamp(), partidos },
+      [`votos/${campSel()}/${catSel()}`]: null,
+    });
     msg('msg-editor', '');
   } catch (err) { msg('msg-editor', err.message.toUpperCase(), 'error'); }
 });
@@ -673,7 +677,12 @@ $('prog-filas').addEventListener('click', async e => {
 $('btn-borrar').addEventListener('click', async () => {
   if (!confirm('¿Borrar este cuadro?\n\nSe pierden los cruces y resultados del cuadro (los partidos jugados siguen en el historial).')) return;
   if (!confirm('Confirmá de nuevo: esta acción no se puede deshacer.')) return;
-  try { await remove(ref(db, `cuadros/${campSel()}/${catSel()}`)); }
+  try {
+    await update(ref(db), {
+      [`cuadros/${campSel()}/${catSel()}`]: null,
+      [`votos/${campSel()}/${catSel()}`]: null,
+    });
+  }
   catch (err) { msg('msg-cuadro', 'ERROR: ' + err.message, 'error'); }
 });
 </script>

@@ -2,8 +2,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebas
 import { getDatabase, ref, set, get, onValue, update, remove, push }
   from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import { nombreRonda, partidosJugables, updatesResultado, renderCuadro, inyectarCss,
-         partidosProgramados, fechaCorta, textoProgramacion }
+         partidosProgramados, fechaCorta, textoProgramacion, votable, contarVotos }
   from "/cuadros.js";
+import { getAuth, signInAnonymously, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import { calcularElo, rankingOrdenado } from "/elo.js";
 import { nombreCompleto, asignarEtiquetas } from "/jugadores.js";
 
@@ -192,6 +194,7 @@ function iniciarCampeonatos() {
     actualizarBadgeTorneo();
     if (vistaCuadrosIniciada) renderSelectsVistaCuadros();
     renderProgramacion();
+    renderSelectsVotos();
     actualizarFiltros();
     aplicarFiltros();
   });
@@ -475,6 +478,161 @@ function renderProgramacion() {
   cont.innerHTML = html;
 }
 
+// ─── VISTA PÚBLICA DE VOTACIÓN (pronósticos) ──────────────────────────────────
+// Cada navegador vota con un uid de Firebase Anonymous Auth: las reglas guardan un
+// voto por uid y partido en /votos/{camp}/{cat}/{key}/{uid}, así que no se duplica.
+// El voto se puede cambiar mientras el partido esté "pendiente".
+let votosIniciado = false;
+let votosUid = null;
+let votosAuthError = '';
+let votosCampPath = '';
+let votosUnsubs = [];
+let votosCuadros = {};   // { catId: cuadro } del campeonato elegido
+let votosData = {};      // { catId: { key: { uid: "a"|"b" } } }
+let votosMsg = '';
+
+function iniciarVotos() {
+  iniciarCategorias();
+  iniciarCampeonatos();
+  if (!votosIniciado) {
+    votosIniciado = true;
+    // Login anónimo diferido: solo quien entra a esta pestaña crea un usuario anónimo
+    const auth = getAuth(app);
+    onAuthStateChanged(auth, u => { votosUid = u?.uid || null; renderVotos(); });
+    signInAnonymously(auth).catch(err => {
+      console.error('signInAnonymously', err);
+      votosAuthError = 'VOTACIÓN NO DISPONIBLE (falta activar el acceso anónimo en Firebase)';
+      renderVotos();
+    });
+    $('votos-sel-camp').addEventListener('change', () => { votosMsg = ''; escucharVotos(); });
+    $('votos-sel-cat').addEventListener('change', () => { votosMsg = ''; renderVotos(); });
+    $('votos-lista').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-voto]');
+      if (btn && !btn.disabled) votar(btn.dataset.cat, btn.dataset.key, btn.dataset.voto);
+    });
+  }
+  renderSelectsVotos();
+}
+
+function renderSelectsVotos() {
+  if (!votosIniciado) return;
+  const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const selCamp = $('votos-sel-camp'), selCat = $('votos-sel-cat');
+  const camps = campeonatosOrdenados().filter(c => c.estado === 'en_curso');
+  const actualCamp = selCamp.value;
+  selCamp.innerHTML = camps.length
+    ? camps.map(c => `<option value="${c.id}">${escH(c.nombre)}</option>`).join('')
+    : '<option value="">Sin campeonatos en curso</option>';
+  if (camps.some(c => c.id === actualCamp)) selCamp.value = actualCamp;
+
+  const camp = campeonatosCache[selCamp.value];
+  const cats = categoriasOrdenadas().filter(c => camp?.categorias?.[c.id]);
+  const actualCat = selCat.value;
+  selCat.innerHTML = '<option value="">Todas las categorías</option>' +
+    cats.map(c => `<option value="${c.id}">${escH(c.nombre)}</option>`).join('');
+  if (cats.some(c => c.id === actualCat)) selCat.value = actualCat;
+  escucharVotos();
+}
+
+function escucharVotos() {
+  const camp = $('votos-sel-camp').value;
+  if (camp === votosCampPath) { renderVotos(); return; }
+  votosUnsubs.forEach(u => u());
+  votosUnsubs = [];
+  votosCampPath = camp;
+  votosCuadros = {}; votosData = {};
+  if (camp) {
+    votosUnsubs.push(onValue(ref(db, `cuadros/${camp}`), snap => { votosCuadros = snap.val() || {}; renderVotos(); }));
+    votosUnsubs.push(onValue(ref(db, `votos/${camp}`), snap => { votosData = snap.val() || {}; renderVotos(); }));
+  }
+  renderVotos();
+}
+
+async function votar(catId, key, lado) {
+  if (!votosUid || !votosCampPath) return;
+  const r = ref(db, `votos/${votosCampPath}/${catId}/${key}/${votosUid}`);
+  const actual = votosData?.[catId]?.[key]?.[votosUid];
+  try {
+    if (actual === lado) await remove(r);      // tocar el mismo lado retira el voto
+    else await set(r, lado);
+    votosMsg = '';
+  } catch (err) {
+    console.error('votar', err);
+    votosMsg = 'LA VOTACIÓN DE ESTE PARTIDO YA CERRÓ';
+    renderVotos();
+  }
+}
+
+function renderVotos() {
+  if (!votosIniciado) return;
+  const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const cont = $('votos-lista');
+  if (!votosCampPath) { cont.innerHTML = '<div class="lista-vacia">NO HAY CAMPEONATOS EN CURSO</div>'; return; }
+
+  const catFiltro = $('votos-sel-cat').value;
+  const abiertos = [], jugados = [];
+  categoriasOrdenadas().forEach(cat => {
+    if (catFiltro && cat.id !== catFiltro) return;
+    const cuadro = votosCuadros[cat.id];
+    if (!cuadro?.partidos) return;
+    const extra = m => ({ ...m, catId: cat.id, cat, tamano: cuadro.tamano, votos: votosData?.[cat.id]?.[m.key] });
+    partidosJugables(cuadro).forEach(m => abiertos.push(extra(m)));
+    Object.entries(cuadro.partidos)
+      .map(([key, m]) => extra({ key, ...m }))
+      .filter(m => m.estado === 'terminado' && m.walkover !== 'bye' && contarVotos(m.votos).total)
+      .forEach(m => jugados.push(m));
+  });
+  // Ordenar los abiertos por programación entre categorías (partidosJugables ya ordena dentro de cada una)
+  const prog = m => m.fecha ? m.fecha + ' ' + (m.hora || '99:99') : '~';
+  abiertos.sort((x, y) => prog(x).localeCompare(prog(y)) || x.ronda - y.ronda);
+  jugados.sort((x, y) => y.ronda - x.ronda || x.pos - y.pos);
+
+  const tarjeta = m => {
+    const c = contarVotos(m.votos);
+    const mio = votosUid ? m.votos?.[votosUid] : null;
+    const abierto = votable(m) && votosUid && !votosAuthError;
+    const verPct = !!mio || m.estado !== 'pendiente';
+    const meta = [m.cat?.nombre, nombreRonda(m.tamano, m.ronda), textoProgramacion(m) && '📅 ' + textoProgramacion(m)]
+      .filter(Boolean).map(escH).join(' · ');
+    let estado = '';
+    if (m.estado === 'en_juego') estado = `<span class="vivo">VOTACIÓN CERRADA · ● EN JUEGO</span>`;
+    else if (m.estado === 'terminado') estado = 'FINALIZADO';
+    else if (!mio && abierto) estado = 'TOCA A QUIEN CREES QUE GANA';
+    else if (mio) estado = 'TU VOTO · TOCA DE NUEVO PARA QUITARLO';
+    const lado = l => {
+      const pct = l === 'a' ? c.pctA : c.pctB, n = c[l];
+      const cls = [mio === l ? 'elegido' : '', m.ganador === l ? 'gano' : ''].join(' ');
+      return `<button class="voto-btn ${cls}" data-cat="${escH(m.catId)}" data-key="${escH(m.key)}" data-voto="${l}" ${abierto ? '' : 'disabled'}>
+        <span class="voto-nombre">${m.ganador === l ? '✔ ' : ''}${escH(m[l].nombre)}</span>
+        ${verPct ? `<span class="voto-barra"><span style="width:${pct}%"></span></span>
+          <span class="voto-pct">${pct}% · ${n} ${n === 1 ? 'voto' : 'votos'}</span>` : ''}
+      </button>`;
+    };
+    return `<div class="voto-item ${escH(m.estado || '')}">
+      <div class="prog-meta">${meta}</div>
+      <div class="voto-lados">${lado('a')}<span class="voto-vs">vs</span>${lado('b')}</div>
+      <div class="voto-pie"><span>${estado}</span><span>${c.total} ${c.total === 1 ? 'VOTO' : 'VOTOS'}</span></div>
+    </div>`;
+  };
+
+  let html = '';
+  if (votosAuthError) html += `<div class="voto-aviso">${escH(votosAuthError)}</div>`;
+  else if (votosMsg) html += `<div class="voto-aviso">${escH(votosMsg)}</div>`;
+  html += abiertos.length
+    ? abiertos.map(tarjeta).join('')
+    : '<div class="lista-vacia">NO HAY PARTIDOS POR JUGAR CON AMBOS JUGADORES DEFINIDOS</div>';
+  if (jugados.length) {
+    const aciertos = jugados.reduce((s, m) => s + (contarVotos(m.votos)[m.ganador] || 0), 0);
+    const total = jugados.reduce((s, m) => s + contarVotos(m.votos).total, 0);
+    const abiertoDet = $('votos-jugados')?.open ? 'open' : '';
+    html += `<details class="voto-jugados" id="votos-jugados" ${abiertoDet}>
+      <summary>YA JUGADOS · ${jugados.length} · ${Math.round(aciertos * 100 / total)}% DE ACIERTOS</summary>
+      ${jugados.map(tarjeta).join('')}
+    </details>`;
+  }
+  cont.innerHTML = html;
+}
+
 // ─── CATEGORÍAS ───────────────────────────────────────────────────────────────
 let categoriasIniciado = false;
 function iniciarCategorias() {
@@ -487,6 +645,7 @@ function iniciarCategorias() {
     if (rankingIniciado) { renderSelectRankingCat(); renderRanking(); }
     if (vistaCuadrosIniciada) renderSelectsVistaCuadros();
     renderProgramacion();
+    renderSelectsVotos();
     actualizarFiltros();
     aplicarFiltros();
   });
@@ -662,6 +821,7 @@ window.switchView = function(vista, btn) {
   if (vista === 'monitor') iniciarMonitor();
   if (vista === 'cuadros') iniciarVistaCuadros();
   if (vista === 'programacion') iniciarProgramacion();
+  if (vista === 'votos') iniciarVotos();
   if (vista === 'ranking') iniciarRanking();
 };
 

@@ -196,6 +196,46 @@
             .prog-item { grid-template-columns: 54px 1fr; }
             .prog-estado { grid-column: 2; text-align: left; }
         }
+        /* ══ VISTA VOTAR ══ */
+        .voto-item {
+            padding: 10px 14px; margin-bottom: 8px; background: var(--surface);
+            border: 2px solid var(--border); border-radius: 10px;
+        }
+        .voto-item.en_juego { border-color: var(--green); }
+        .voto-lados { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: stretch; margin-top: 8px; }
+        .voto-vs { align-self: center; color: var(--muted); font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; }
+        .voto-btn {
+            display: flex; flex-direction: column; gap: 6px; justify-content: center; text-align: left;
+            padding: 12px; min-height: 56px; border-radius: 10px; border: 2px solid var(--border);
+            background: var(--surface2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer;
+        }
+        .voto-btn:not(:disabled):hover { border-color: var(--green); }
+        .voto-btn:disabled { cursor: default; }
+        .voto-btn.elegido { border-color: var(--green); background: var(--green-bg); }
+        .voto-btn.gano .voto-nombre { color: var(--green); }
+        .voto-nombre { overflow-wrap: anywhere; }
+        .voto-barra { display: block; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+        .voto-barra span { display: block; height: 100%; background: var(--green); transition: width .3s; }
+        .voto-pct { font-family: 'IBM Plex Mono', monospace; font-size: 0.66rem; color: var(--text2); font-weight: 700; }
+        .voto-pie {
+            display: flex; justify-content: space-between; gap: 8px; margin-top: 8px;
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.6rem; font-weight: 700; letter-spacing: 1px; color: var(--muted);
+        }
+        .voto-pie .vivo { color: var(--green); }
+        .voto-aviso {
+            margin-bottom: 10px; padding: 10px 14px; border-radius: 10px; background: var(--yellow-bg); color: var(--yellow);
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 700; letter-spacing: 1px;
+        }
+        .voto-jugados { margin-top: 18px; }
+        .voto-jugados summary {
+            cursor: pointer; margin-bottom: 8px; font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.72rem; font-weight: 700; letter-spacing: 2px; color: var(--muted);
+        }
+        .voto-jugados .voto-item { opacity: 0.75; }
+        @media (max-width: 480px) {
+            .voto-lados { grid-template-columns: 1fr; }
+            .voto-vs { text-align: center; }
+        }
         .lista-vacia {
             font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; font-weight: 700;
             letter-spacing: 2px; color: var(--muted); text-align: center; padding: 28px 8px;
@@ -821,6 +861,7 @@
         <button class="tab-btn active" data-vista="monitor">MONITOR</button>
         <button class="tab-btn" data-vista="cuadros">CUADROS</button>
         <button class="tab-btn" data-vista="programacion">PROGRAMACIÓN</button>
+        <button class="tab-btn" data-vista="votos">VOTAR</button>
         <button class="tab-btn" data-vista="ranking">RANKING</button>
         <button class="tab-btn" data-vista="arbitro">ÁRBITRO</button>
     </div>
@@ -917,6 +958,17 @@
             </select>
         </div>
         <div id="prog-lista"><div class="lista-vacia">CARGANDO…</div></div>
+    </div>
+</div>
+
+<!-- ══ VISTA VOTAR (pronósticos) ════════════════════════════════════════════ -->
+<div id="view-votos" class="view">
+    <div class="prog-wrap">
+        <div class="cuadros-filtros">
+            <select class="filtro-select" id="votos-sel-camp"></select>
+            <select class="filtro-select" id="votos-sel-cat"></select>
+        </div>
+        <div id="votos-lista"><div class="lista-vacia">CARGANDO…</div></div>
     </div>
 </div>
 
