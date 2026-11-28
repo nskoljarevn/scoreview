@@ -501,7 +501,13 @@ function iniciarVotos() {
     onAuthStateChanged(auth, u => { votosUid = u?.uid || null; renderVotos(); });
     signInAnonymously(auth).catch(err => {
       console.error('signInAnonymously', err);
-      votosAuthError = 'VOTACIÓN NO DISPONIBLE (falta activar el acceso anónimo en Firebase)';
+      const motivos = {
+        'auth/operation-not-allowed': 'falta activar el acceso anónimo en Firebase',
+        'auth/network-request-failed': 'sin conexión con Firebase; revisa internet o el bloqueador de anuncios',
+        'auth/web-storage-unsupported': 'el navegador bloquea el almacenamiento (modo privado o bloqueo de cookies)',
+        'auth/internal-error': 'error interno; prueba con otro navegador',
+      };
+      votosAuthError = `VOTACIÓN NO DISPONIBLE: ${motivos[err.code] || 'error al identificar el dispositivo'} (${err.code || err.message})`;
       renderVotos();
     });
     $('votos-sel-camp').addEventListener('change', () => { votosMsg = ''; escucharVotos(); });
@@ -558,7 +564,11 @@ async function votar(catId, key, lado) {
     votosMsg = '';
   } catch (err) {
     console.error('votar', err);
-    votosMsg = 'LA VOTACIÓN DE ESTE PARTIDO YA CERRÓ';
+    const m = votosCuadros?.[catId]?.partidos?.[key];
+    const denegado = String(err.code || err.message).toUpperCase().includes('PERMISSION');
+    if (denegado && m && !votable(m)) votosMsg = 'LA VOTACIÓN DE ESTE PARTIDO YA CERRÓ';
+    else if (denegado) votosMsg = 'FIREBASE RECHAZÓ EL VOTO: revisa que la fecha y hora del teléfono sean automáticas y recarga la página';
+    else votosMsg = `NO SE PUDO GUARDAR EL VOTO (${err.code || err.message})`;
     renderVotos();
   }
 }
@@ -591,7 +601,16 @@ function renderVotos() {
     const c = contarVotos(m.votos);
     const mio = votosUid ? m.votos?.[votosUid] : null;
     const abierto = votable(m) && votosUid && !votosAuthError;
-    const verPct = !!mio || m.estado !== 'pendiente';
+    const verPct = c.total > 0;
+    // Pronóstico del público: el lado con más votos
+    let pron = '';
+    if (!c.total) pron = '<div class="voto-pron vacio">SIN VOTOS AÚN · SÉ EL PRIMERO EN PRONOSTICAR</div>';
+    else if (c.a === c.b) pron = `<div class="voto-pron">PRONÓSTICO: EMPATE TÉCNICO · 50% / 50%</div>`;
+    else {
+      const fav = c.a > c.b ? 'a' : 'b', pctFav = fav === 'a' ? c.pctA : c.pctB;
+      const acierto = m.ganador ? (m.ganador === fav ? ' · <span class="ok">✔ ACERTÓ</span>' : ' · <span class="ko">✘ FALLÓ</span>') : '';
+      pron = `<div class="voto-pron">PRONÓSTICO: <b>${escH(m[fav].nombre)}</b> · ${pctFav}%${acierto}</div>`;
+    }
     const meta = [m.cat?.nombre, nombreRonda(m.tamano, m.ronda), textoProgramacion(m) && '📅 ' + textoProgramacion(m)]
       .filter(Boolean).map(escH).join(' · ');
     let estado = '';
@@ -610,6 +629,7 @@ function renderVotos() {
     };
     return `<div class="voto-item ${escH(m.estado || '')}">
       <div class="prog-meta">${meta}</div>
+      ${pron}
       <div class="voto-lados">${lado('a')}<span class="voto-vs">vs</span>${lado('b')}</div>
       <div class="voto-pie"><span>${estado}</span><span>${c.total} ${c.total === 1 ? 'VOTO' : 'VOTOS'}</span></div>
     </div>`;
@@ -617,6 +637,7 @@ function renderVotos() {
 
   let html = '';
   if (votosAuthError) html += `<div class="voto-aviso">${escH(votosAuthError)}</div>`;
+  else if (!votosUid) html += `<div class="voto-aviso">CONECTANDO PARA PODER VOTAR… si este aviso no desaparece, el navegador está bloqueando a Firebase</div>`;
   else if (votosMsg) html += `<div class="voto-aviso">${escH(votosMsg)}</div>`;
   html += abiertos.length
     ? abiertos.map(tarjeta).join('')

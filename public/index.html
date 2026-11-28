@@ -202,6 +202,15 @@
             border: 2px solid var(--border); border-radius: 10px;
         }
         .voto-item.en_juego { border-color: var(--green); }
+        .voto-pron {
+            margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: var(--green-bg); color: var(--green);
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 700; letter-spacing: 1px;
+            overflow-wrap: anywhere;
+        }
+        .voto-pron b { font-family: inherit; }
+        .voto-pron.vacio { background: var(--surface2); color: var(--muted); }
+        .voto-pron .ok { color: var(--green); }
+        .voto-pron .ko { color: #c0392b; }
         .voto-lados { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: stretch; margin-top: 8px; }
         .voto-vs { align-self: center; color: var(--muted); font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; }
         .voto-btn {
