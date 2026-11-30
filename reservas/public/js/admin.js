@@ -6,7 +6,10 @@
 //   admins/{club}/{uid}: true          quién administra el club (se asigna por consola/CLI)
 //   superadmins/{uid}: true            administra todos los clubes (se asigna por consola/CLI)
 //   bloques/{club}/{cancha}/{fecha}/{HHmm}   público: tipo, titulo, serie, grupo, base, actualizado, actualizadoPor
-//   detalle/{club}/{cancha}/{fecha}/{HHmm}   solo admins: nombre, telefono, email, notas
+//   detalle/{club}/{cancha}/{fecha}/{HHmm}   solo admins: nombre, telefono, email (titular), notas,
+//                                            jugadores: [{ nombre, telefono? }] (hasta 3 más)
+//   clientes/{club}/{claveCliente}           solo admins: nombre, telefono, email, actualizado
+//                                            (se actualiza al guardar reservas; autocompleta el nombre)
 //
 // Concurrencia: cada escritura de un bloque manda `base` = `actualizado` que tenía
 // cuando se abrió (0 si estaba libre). Las reglas rechazan la escritura si alguien
@@ -22,7 +25,7 @@ import { ref, get, onValue, update, push, serverTimestamp }
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail }
   from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import { TIPOS, esc, slotsDelDia, fechaISO, sumarDias, fechaLarga,
-         canchasOrdenadas, clubDesdeUrl, slug, aMin } from "./util.js";
+         canchasOrdenadas, clubDesdeUrl, slug, aMin, claveCliente, normTxt } from "./util.js";
 
 const $ = id => document.getElementById(id);
 const CLUB = clubDesdeUrl();
@@ -32,14 +35,16 @@ let fecha = fechaISO(new Date());
 let bloques = {};             // { canchaId: { HHmm: bloque } } del día visible
 let detalles = {};            // { canchaId: { HHmm: detalle } }
 let desuscribir = [];         // listeners del día visible
+let clientes = {};            // { claveCliente: { nombre, telefono, email } } directorio del club
+let desuscribirClientes = null;
 let editando = null;          // { items: [{ cancha, clave, inicio, fin, bloque, detalle }], existente }
 const seleccion = new Map();  // "cancha|clave" -> { cancha, clave, inicio, fin } celdas libres elegidas
 
 // ─── Pantallas ───────────────────────────────────────────────────────────
-const PANTALLAS = ["pantalla-cargando", "pantalla-mensaje", "pantalla-login", "vista-agenda", "vista-club"];
+const PANTALLAS = ["pantalla-cargando", "pantalla-mensaje", "pantalla-login", "vista-agenda", "vista-clientes", "vista-club"];
 function mostrar(id) {
   for (const p of PANTALLAS) $(p).classList.toggle("oculto", p !== id);
-  const dentro = id === "vista-agenda" || id === "vista-club";
+  const dentro = id.startsWith("vista-");
   $("tabs").classList.toggle("oculto", !dentro);
   for (const t of document.querySelectorAll(".tab"))
     t.setAttribute("aria-selected", String(`vista-${t.dataset.vista}` === id));
@@ -86,6 +91,8 @@ async function esAdmin(uid) {
 
 async function alCambiarSesion(user) {
   limpiarSuscripciones();
+  desuscribirClientes?.(); desuscribirClientes = null;
+  clientes = {}; renderClientes();
   $("btn-salir").classList.toggle("oculto", !user);
   $("usuario").textContent = user?.email ?? "";
   if (!user) { mostrar("pantalla-login"); $("in-email").focus(); return; }
@@ -98,8 +105,159 @@ async function alCambiarSesion(user) {
       <p><code>${esc(user.uid)}</code></p>`);
     return;
   }
+  // Directorio de clientes del club (para autocompletar). Va aparte de los listeners del
+  // día, que se reinician al cambiar de fecha.
+  desuscribirClientes = onValue(ref(db, `${RAIZ}/clientes/${CLUB}`),
+    s => { clientes = s.val() || {}; renderClientes(); },
+    err => console.warn("[reservas] no se pudo leer clientes:", err.message));
   mostrar("vista-agenda");
   irA(fecha);
+}
+
+// ─── Clientes (autocompletar) ────────────────────────────────────────────
+function renderClientes() {
+  const lista = Object.values(clientes).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  $("dl-clientes").innerHTML = lista.map(c => {
+    const extra = [c.telefono, c.email].filter(Boolean).join(" · ");
+    return `<option value="${esc(c.nombre)}"${extra ? ` label="${esc(extra)}"` : ""}></option>`;
+  }).join("");
+  renderTablaClientes();
+}
+
+// Tabla de la pestaña Clientes, filtrada por el buscador (nombre, teléfono o correo).
+function renderTablaClientes() {
+  const q = normTxt($("buscar-clientes").value);
+  const todos = Object.entries(clientes).map(([clave, c]) => ({ ...c, clave }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  const lista = q ? todos.filter(c => normTxt(`${c.nombre} ${c.telefono ?? ""} ${c.email ?? ""}`).includes(q)) : todos;
+  $("clientes-total").textContent = q
+    ? `${lista.length} de ${todos.length}`
+    : `${todos.length} cliente${todos.length === 1 ? "" : "s"}`;
+  const fechaCorta = ms => ms ? new Date(ms).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" }) : "";
+  $("tbody-clientes").innerHTML = lista.map(c => `
+    <tr>
+      <td>${esc(c.nombre)}</td>
+      <td>${c.telefono ? `<a href="tel:${esc(c.telefono.replace(/[^\d+]/g, ""))}">${esc(c.telefono)}</a>` : ""}</td>
+      <td>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}</td>
+      <td class="fecha">${fechaCorta(c.actualizado)}</td>
+      <td><button class="btn chico" type="button" data-editar="${esc(c.clave)}" aria-label="Editar ${esc(c.nombre)}">Editar</button></td>
+    </tr>`).join("")
+    || `<tr><td colspan="5" class="vacio">${todos.length ? "Ningún cliente coincide con la búsqueda."
+         : "Todavía no hay clientes. Se agregan al guardar reservas con nombre, o con “Armar desde reservas anteriores”."}</td></tr>`;
+}
+$("buscar-clientes").addEventListener("input", renderTablaClientes);
+
+// ─── Editar / eliminar cliente ───────────────────────────────────────────
+let clienteEditando = null;   // clave del cliente abierto en el diálogo
+
+$("tbody-clientes").addEventListener("click", e => {
+  const clave = e.target.closest("[data-editar]")?.dataset.editar;
+  if (clave && clientes[clave]) abrirCliente(clave);
+});
+
+function abrirCliente(clave) {
+  clienteEditando = clave;
+  const c = clientes[clave];
+  $("cli-nombre").value   = c.nombre ?? "";
+  $("cli-telefono").value = c.telefono ?? "";
+  $("cli-email").value    = c.email ?? "";
+  $("msg-cliente").textContent = "";
+  $("dlg-cliente").showModal();
+  $("cli-nombre").focus();
+}
+function cerrarCliente() { $("dlg-cliente").close(); clienteEditando = null; }
+$("btn-cli-cancelar").addEventListener("click", cerrarCliente);
+
+// Guardar. Si se cambia el nombre, el cliente cambia de clave: se escribe la nueva y se borra
+// la anterior en una sola escritura. Si el nuevo nombre ya existe, se ofrece unirlos
+// (los datos del formulario mandan; lo vacío se completa con lo del otro).
+$("form-cliente").addEventListener("submit", async e => {
+  e.preventDefault();
+  const vieja = clienteEditando;
+  if (!vieja) return;
+  const nombre = $("cli-nombre").value.trim().replace(/\s+/g, " ");
+  const nueva = claveCliente(nombre);
+  if (!nueva) { $("msg-cliente").textContent = "El nombre debe tener al menos una letra o número."; return; }
+
+  const otro = nueva !== vieja ? clientes[nueva] : null;
+  if (otro && !confirm(`Ya existe el cliente “${otro.nombre}”. ¿Unir ambos en uno solo?`)) return;
+
+  const c = { nombre, actualizado: serverTimestamp() };
+  const telefono = $("cli-telefono").value.trim() || otro?.telefono;
+  const email = $("cli-email").value.trim() || otro?.email;
+  if (telefono) c.telefono = telefono;
+  if (email) c.email = email;
+
+  const updates = { [`${RAIZ}/clientes/${CLUB}/${nueva}`]: c };
+  if (nueva !== vieja) updates[`${RAIZ}/clientes/${CLUB}/${vieja}`] = null;
+  $("btn-cli-guardar").disabled = true;
+  try {
+    await update(ref(db), updates);
+    cerrarCliente();
+  } catch (err) {
+    $("msg-cliente").textContent = `No se pudo guardar: ${err.message}`;
+  } finally {
+    $("btn-cli-guardar").disabled = false;
+  }
+});
+
+$("btn-cli-eliminar").addEventListener("click", async () => {
+  const clave = clienteEditando;
+  if (!clave) return;
+  if (!confirm(`¿Eliminar a “${clientes[clave]?.nombre ?? clave}” del directorio? Sus reservas no se modifican.`)) return;
+  try {
+    await update(ref(db), { [`${RAIZ}/clientes/${CLUB}/${clave}`]: null });
+    cerrarCliente();
+  } catch (err) {
+    $("msg-cliente").textContent = `No se pudo eliminar: ${err.message}`;
+  }
+});
+
+// Jugadores 2 a 4 de la reserva (el 1 es el titular: ed-nombre/ed-telefono/ed-email).
+// Se guardan en detalle.jugadores como [{ nombre, telefono? }], hasta 3.
+const MAX_OTROS = 3;
+$("ed-jugadores").innerHTML = Array.from({ length: MAX_OTROS }, (_, i) => `
+  <div class="fila2">
+    <label class="campo">Jugador ${i + 2}
+      <input type="text" id="ed-j${i}-nombre" maxlength="80" autocomplete="off" list="dl-clientes" placeholder="Nombre"></label>
+    <label class="campo">Teléfono
+      <input type="tel" id="ed-j${i}-telefono" maxlength="30" autocomplete="off"></label>
+  </div>`).join("");
+
+// Al escribir o elegir un nombre conocido, completa teléfono (y correo) si están vacíos.
+function autocompletar(idNombre, idTel, idEmail) {
+  $(idNombre).addEventListener("input", () => {
+    const c = clientes[claveCliente($(idNombre).value)];
+    if (!c) return;
+    if (!$(idTel).value.trim() && c.telefono) $(idTel).value = c.telefono;
+    if (idEmail && !$(idEmail).value.trim() && c.email) $(idEmail).value = c.email;
+  });
+}
+autocompletar("ed-nombre", "ed-telefono", "ed-email");
+for (let i = 0; i < MAX_OTROS; i++) autocompletar(`ed-j${i}-nombre`, `ed-j${i}-telefono`);
+
+// Todos los jugadores con nombre de un detalle (titular + otros).
+const jugadoresDe = d => [
+  ...(d?.nombre ? [{ nombre: d.nombre, telefono: d.telefono, email: d.email }] : []),
+  ...(Array.isArray(d?.jugadores) ? d.jugadores : Object.values(d?.jugadores ?? {})).filter(j => j?.nombre),
+];
+
+// Rutas y datos de los clientes a guardar junto con la reserva (uno por jugador con nombre).
+// Si el formulario trae teléfono o correo vacíos, se conservan los ya guardados.
+function updatesCliente(detalle) {
+  const updates = {};
+  for (const j of jugadoresDe(detalle)) {
+    const clave = claveCliente(j.nombre);
+    if (!clave) continue;
+    const previo = clientes[clave] ?? {};
+    const c = { nombre: j.nombre, actualizado: serverTimestamp() };
+    const telefono = j.telefono || previo.telefono;
+    const email = j.email || previo.email;
+    if (telefono) c.telefono = telefono;
+    if (email) c.email = email;
+    updates[`${RAIZ}/clientes/${CLUB}/${clave}`] = c;
+  }
+  return updates;
 }
 
 // ─── Login ───────────────────────────────────────────────────────────────
@@ -132,6 +290,7 @@ $("btn-salir").addEventListener("click", () => signOut(auth));
 for (const t of document.querySelectorAll(".tab")) {
   t.addEventListener("click", () => {
     if (t.dataset.vista === "club") { renderConfig(); mostrar("vista-club"); }
+    else if (t.dataset.vista === "clientes") { renderTablaClientes(); mostrar("vista-clientes"); }
     else { mostrar("vista-agenda"); renderGrilla(); }
   });
 }
@@ -211,10 +370,11 @@ function renderGrilla() {
       } else {
         const t = TIPOS[b.tipo] ?? { etiqueta: b.tipo };
         html += `<div class="celda${continua ? " cont" : ""}${sigue ? " sigue" : ""}"><button class="ocupado" ${attrs} style="--c: var(--t-${b.tipo}); --cbg: var(--t-${b.tipo}-bg)"
-          aria-label="${esc(c.nombre)} ${s.inicio} ${esc(t.etiqueta)}">
+          aria-label="${esc(c.nombre)} ${s.inicio} ${esc(t.etiqueta)}${d ? esc(jugadoresDe(d).map(j => `, ${j.nombre}`).join("")) : ""}"
+          ${d && jugadoresDe(d).length ? `title="${esc(jugadoresDe(d).map(j => j.nombre).join("\n"))}"` : ""}>
           ${continua ? "" : `<span class="tipo">${esc(t.etiqueta)}</span>
           ${b.titulo ? `<span class="titulo">${esc(b.titulo)}</span>` : ""}
-          ${d?.nombre ? `<span class="quien">${esc(d.nombre)}</span>` : ""}
+          ${jugadoresDe(d).map((j, k) => `<span class="quien${k === 0 ? " titular" : ""}">${esc(j.nombre)}</span>`).join("")}
           ${b.serie ? `<span class="serie">↻ semanal</span>` : ""}`}
         </button></div>`;
       }
@@ -328,6 +488,11 @@ function abrirEditor(info) {
   $("ed-telefono").value = detalle?.telefono ?? "";
   $("ed-email").value    = detalle?.email ?? "";
   $("ed-notas").value    = detalle?.notas ?? "";
+  const otros = jugadoresDe(detalle ? { jugadores: detalle.jugadores } : null);
+  for (let i = 0; i < MAX_OTROS; i++) {
+    $(`ed-j${i}-nombre`).value   = otros[i]?.nombre ?? "";
+    $(`ed-j${i}-telefono`).value = otros[i]?.telefono ?? "";
+  }
   $("ed-repetir-chk").checked = false;
   $("ed-repetir-n-wrap").classList.add("oculto");
   $("ed-repetir").classList.toggle("oculto", existente);
@@ -362,6 +527,13 @@ function datosFormulario() {
       notas:    $("ed-notas").value.trim(),
     };
     for (const k of Object.keys(d)) if (!d[k]) delete d[k];
+    const otros = [];
+    for (let i = 0; i < MAX_OTROS; i++) {
+      const nombre = $(`ed-j${i}-nombre`).value.trim();
+      const telefono = $(`ed-j${i}-telefono`).value.trim();
+      if (nombre) otros.push(telefono ? { nombre, telefono } : { nombre });
+    }
+    if (otros.length) d.jugadores = otros;
     if (Object.keys(d).length) detalle = d;
   }
   return { bloque, detalle };
@@ -386,7 +558,8 @@ function updatesItems(items, f, bloque, detalle, conBase) {
   for (const it of items) {
     Object.assign(updates, updatesBloque(it.cancha, f, it.clave, bloque, detalle, conBase ? (it.bloque?.actualizado ?? 0) : 0));
   }
-  return updates;
+  // El cliente va en la misma escritura atómica: si la reserva choca, tampoco se toca.
+  return Object.assign(updates, updatesCliente(detalle));
 }
 
 $("form-bloque").addEventListener("submit", async e => {
@@ -562,6 +735,49 @@ $("btn-guardar-club").addEventListener("click", async () => {
     msg.className = "msg ok"; msg.textContent = "Cambios guardados.";
   } catch (err) {
     msg.className = "msg error"; msg.textContent = `No se pudo guardar: ${err.message}`;
+  }
+});
+
+// ─── Clientes: armar el directorio desde reservas ya hechas ──────────────
+// Recorre detalle/{club}, toma el dato más reciente de cada nombre y lo agrega o
+// completa en el directorio. No borra clientes existentes.
+$("btn-importar-clientes").addEventListener("click", async () => {
+  const msg = $("msg-clientes");
+  const btn = $("btn-importar-clientes");
+  btn.disabled = true;
+  msg.className = "msg"; msg.textContent = "Leyendo reservas…";
+  try {
+    const todo = (await get(ref(db, `${RAIZ}/detalle/${CLUB}`))).val() || {};
+    const filas = [];
+    for (const porFecha of Object.values(todo))
+      for (const [f, porHora] of Object.entries(porFecha))
+        for (const [h, det] of Object.entries(porHora))
+          for (const d of jugadoresDe(det)) filas.push({ orden: `${f} ${h}`, d });
+    filas.sort((a, b) => (a.orden < b.orden ? -1 : 1));
+
+    // Lo más reciente gana, pero sin borrar un teléfono/correo con un dato vacío
+    const nuevos = {};
+    for (const { d } of filas) {
+      const clave = claveCliente(d.nombre);
+      if (!clave) continue;
+      const c = nuevos[clave] ?? { ...(clientes[clave] ?? {}) };
+      c.nombre = d.nombre.trim().slice(0, 80);
+      if (d.telefono) c.telefono = d.telefono;
+      if (d.email) c.email = d.email;
+      nuevos[clave] = c;
+    }
+    const updates = {};
+    for (const [clave, c] of Object.entries(nuevos))
+      updates[`${RAIZ}/clientes/${CLUB}/${clave}`] = { ...c, actualizado: serverTimestamp() };
+    const n = Object.keys(updates).length;
+    if (n) await update(ref(db), updates);
+    msg.className = "msg ok";
+    msg.textContent = n ? `Listo: ${n} cliente${n === 1 ? "" : "s"} agregado${n === 1 ? "" : "s"} o actualizado${n === 1 ? "" : "s"}.`
+                        : "No hay reservas con nombre para importar.";
+  } catch (err) {
+    msg.className = "msg error"; msg.textContent = `No se pudo importar: ${err.message}`;
+  } finally {
+    btn.disabled = false;
   }
 });
 

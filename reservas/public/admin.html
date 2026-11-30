@@ -15,6 +15,7 @@
   <span class="club-nombre" id="club-nombre">Reservas</span>
   <nav class="tabs oculto" id="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true"  data-vista="agenda">Agenda</button>
+    <button class="tab" role="tab" aria-selected="false" data-vista="clientes">Clientes</button>
     <button class="tab" role="tab" aria-selected="false" data-vista="club">Club</button>
   </nav>
   <span class="espacio"></span>
@@ -63,6 +64,28 @@
     <button class="btn chico" type="button" id="btn-sel-limpiar">Limpiar</button>
     <button class="btn primario" type="button" id="btn-sel-reservar">Reservar</button>
   </div>
+</main>
+
+<!-- Clientes del club -->
+<main class="oculto" id="vista-clientes">
+  <section class="panel">
+    <h2>Clientes</h2>
+    <p class="ayuda">Al guardar una reserva con nombre, el cliente queda acá y su nombre se autocompleta
+      en las siguientes reservas. Solo lo ven los administradores del club.</p>
+    <div class="clientes-barra">
+      <input type="search" id="buscar-clientes" placeholder="Buscar por nombre, teléfono o correo" aria-label="Buscar clientes">
+      <span class="usuario" id="clientes-total"></span>
+      <span class="espacio"></span>
+      <button class="btn chico" type="button" id="btn-importar-clientes">Armar desde reservas anteriores</button>
+    </div>
+    <p class="msg" id="msg-clientes"></p>
+    <div class="tabla-scroll">
+      <table class="tabla-canchas tabla-clientes">
+        <thead><tr><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Actualizado</th><th></th></tr></thead>
+        <tbody id="tbody-clientes"></tbody>
+      </table>
+    </div>
+  </section>
 </main>
 
 <!-- Configuración del club -->
@@ -114,10 +137,12 @@
 
     <div class="grupo-detalle" id="ed-detalle">
       <div class="fila2">
-        <label class="campo">Nombre <input type="text" id="ed-nombre" maxlength="80" autocomplete="off"></label>
+        <label class="campo">Jugador 1 · titular <input type="text" id="ed-nombre" placeholder="Nombre" maxlength="80" autocomplete="off" list="dl-clientes"></label>
+        <datalist id="dl-clientes"></datalist>
         <label class="campo">Teléfono <input type="tel" id="ed-telefono" maxlength="30" autocomplete="off"></label>
       </div>
       <label class="campo">Correo <input type="email" id="ed-email" maxlength="120" autocomplete="off"></label>
+      <div class="otros-jugadores" id="ed-jugadores"></div>
       <label class="campo">Notas <textarea id="ed-notas" rows="2" maxlength="500"></textarea></label>
       <p class="nota">Solo lo ven los administradores del club.</p>
     </div>
@@ -136,6 +161,29 @@
       </div>
       <button class="btn" type="button" id="btn-cancelar">Cancelar</button>
       <button class="btn primario" type="submit" id="btn-guardar">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Editor de cliente -->
+<dialog id="dlg-cliente">
+  <form class="editor" id="form-cliente" method="dialog">
+    <div>
+      <h3>Editar cliente</h3>
+      <p class="sub">Cambia el directorio de clientes. Las reservas ya guardadas no se modifican.</p>
+    </div>
+    <label class="campo">Nombre <input type="text" id="cli-nombre" maxlength="80" required autocomplete="off"></label>
+    <div class="fila2">
+      <label class="campo">Teléfono <input type="tel" id="cli-telefono" maxlength="30" autocomplete="off"></label>
+      <label class="campo">Correo <input type="email" id="cli-email" maxlength="120" autocomplete="off"></label>
+    </div>
+    <div class="msg error" id="msg-cliente"></div>
+    <div class="acciones">
+      <div class="izq">
+        <button class="btn peligro" type="button" id="btn-cli-eliminar">Eliminar</button>
+      </div>
+      <button class="btn" type="button" id="btn-cli-cancelar">Cancelar</button>
+      <button class="btn primario" type="submit" id="btn-cli-guardar">Guardar</button>
     </div>
   </form>
 </dialog>

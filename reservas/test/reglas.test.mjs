@@ -106,6 +106,51 @@ await t("admin NO se da admin de otro club", assertFails(set(ref(adminBP, "reser
 await t("admin NO se hace superadmin", assertFails(set(ref(adminBP, "reservas/superadmins/adminBP"), true)));
 await t("superadmin asigna admin", assertSucceeds(set(ref(root, "reservas/admins/nuevo/rando"), true)));
 
+console.log("Clientes");
+const C = id => `reservas/clientes/bluepadel/${id}`;
+const cli = (extra = {}) => ({ nombre: "Juan Pérez", telefono: "+56 9 1234", actualizado: serverTimestamp(), ...extra });
+await t("admin guarda cliente", assertSucceeds(set(ref(adminBP, C("juan-perez")), cli())));
+await t("admin guarda reserva + cliente juntos", assertSucceeds(update(ref(adminBP), {
+  [B("cancha_3", "2026-12-05", "0800")]: nuevo("adminBP"),
+  [D("cancha_3", "2026-12-05", "0800")]: { nombre: "Ana" },
+  [C("ana")]: { nombre: "Ana", actualizado: serverTimestamp() },
+})));
+await t("admin lee clientes", assertSucceeds(get(ref(adminBP, "reservas/clientes/bluepadel"))));
+await t("superadmin lee y escribe clientes", assertSucceeds(set(ref(root, C("pedro")), cli({ nombre: "Pedro" }))));
+await t("anónimo NO lee clientes", assertFails(get(ref(anon, "reservas/clientes/bluepadel"))));
+await t("usuario cualquiera NO lee clientes", assertFails(get(ref(rando, "reservas/clientes/bluepadel"))));
+await t("admin de otro club NO lee clientes", assertFails(get(ref(adminOtro, "reservas/clientes/bluepadel"))));
+await t("admin de otro club NO escribe clientes", assertFails(set(ref(adminOtro, C("x")), cli())));
+await t("anónimo NO escribe clientes", assertFails(set(ref(anon, C("x")), cli())));
+await t("clave inválida falla", assertFails(set(ref(adminBP, C("Juan Pérez")), cli())));
+await t("campo extra falla", assertFails(set(ref(adminBP, C("juan-perez")), cli({ rut: "1-9" }))));
+await t("nombre vacío falla", assertFails(set(ref(adminBP, C("juan-perez")), cli({ nombre: "" }))));
+await t("sin actualizado falla", assertFails(set(ref(adminBP, C("juan-perez")), { nombre: "Juan" })));
+await t("reserva que choca no deja cliente a medias", assertFails(update(ref(adminBP), {
+  [B("cancha_3", "2026-12-05", "0800")]: nuevo("adminBP"),
+  [C("colado")]: { nombre: "Colado", actualizado: serverTimestamp() },
+})));
+
+await t("admin de otro club NO borra cliente", assertFails(set(ref(adminOtro, C("juan-perez")), null)));
+await t("anónimo NO borra cliente", assertFails(set(ref(anon, C("juan-perez")), null)));
+await t("admin renombra cliente (nueva clave + borra vieja)", assertSucceeds(update(ref(adminBP), {
+  [C("juan-perez-soto")]: cli({ nombre: "Juan Pérez Soto" }),
+  [C("juan-perez")]: null,
+})));
+await t("admin elimina cliente", assertSucceeds(set(ref(adminBP, C("juan-perez-soto")), null)));
+
+console.log("Jugadores por reserva");
+await t("detalle con titular + 3 jugadores", assertSucceeds(update(ref(adminBP), {
+  [B("cancha_3", "2026-12-06", "0800")]: nuevo("adminBP"),
+  [D("cancha_3", "2026-12-06", "0800")]: { nombre: "Ana", jugadores: [{ nombre: "Bea", telefono: "+56 9 1" }, { nombre: "Caro" }, { nombre: "Dani" }] },
+})));
+await t("NO más de 4 jugadores", assertFails(set(ref(adminBP, D("cancha_3", "2026-12-06", "0800")),
+  { nombre: "Ana", jugadores: [{ nombre: "B" }, { nombre: "C" }, { nombre: "D" }, { nombre: "E" }] })));
+await t("jugador sin nombre falla", assertFails(set(ref(adminBP, D("cancha_3", "2026-12-06", "0800")),
+  { nombre: "Ana", jugadores: [{ telefono: "123" }] })));
+await t("jugador con campo extra falla", assertFails(set(ref(adminBP, D("cancha_3", "2026-12-06", "0800")),
+  { nombre: "Ana", jugadores: [{ nombre: "B", rut: "1-9" }] })));
+
 console.log("Marcador intacto");
 await t("anónimo sigue leyendo canchas del marcador", assertSucceeds(get(ref(anon, "canchas"))));
 
