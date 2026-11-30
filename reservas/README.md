@@ -23,7 +23,8 @@ reservas/
 | `reservas/admins/{club}/{uid}` | el propio usuario, superadmin | superadmin | `true` |
 | `reservas/superadmins/{uid}` | el propio usuario | solo consola / CLI | `true` |
 | `reservas/bloques/{club}/{cancha}/{YYYY-MM-DD}/{HHmm}` | todos | admin del club | tipo, titulo, serie, grupo, base, actualizado, actualizadoPor |
-| `reservas/detalle/{club}/{cancha}/{YYYY-MM-DD}/{HHmm}` | admin del club | admin del club | nombre, telefono, email, notas |
+| `reservas/detalle/{club}/{cancha}/{YYYY-MM-DD}/{HHmm}` | admin del club | admin del club | nombre, telefono, email (titular), notas, `jugadores: [{nombre, telefono?}]` (hasta 3 más) |
+| `reservas/clientes/{club}/{claveCliente}` | admin del club | admin del club | nombre, telefono, email, actualizado |
 
 - **Bloques públicos, detalle privado.** La ocupación se puede mostrar a cualquiera; los datos
   personales (nombre, teléfono, correo) quedan en `detalle`, que solo ven los admins del club.
@@ -34,6 +35,14 @@ reservas/
   horas) y se reservan juntas en un solo update multi-ruta, que es atómico: si alguna ya se ocupó,
   no se guarda ninguna. Quedan unidas por `grupo`, se muestran como una sola reserva y se editan o
   liberan juntas.
+- **Directorio de clientes por club.** Al guardar una reserva con nombre, el cliente se agrega o
+  actualiza en `clientes`, en la misma escritura atómica que la reserva. En las reservas siguientes el
+  nombre se autocompleta y también se rellenan el teléfono y el correo. La clave sale del nombre
+  normalizado (`claveCliente` en `util.js`), así que "Juan Pérez" y "juan perez" son el mismo
+  cliente. Es privado y está separado del catálogo `/jugadores` del marcador (público, de tenis). La
+  pestaña Clientes muestra el directorio con un buscador. Desde ahí cada cliente se puede editar
+  (si se cambia el nombre a uno que ya existe, se ofrece unir ambos) o eliminar, sin tocar las
+  reservas ya guardadas, y "Armar desde reservas anteriores" lo llena con lo que ya hay en `detalle`.
 - **Grilla por club.** Los bloques se generan desde `apertura`, `cierre` y `duracionMin`. Si se
   cambia la duración, los bloques ya creados que no calzan se siguen mostrando (hora en ámbar).
 - **Canchas**: no se borran desde la UI, se desactivan, para no perder el historial.
@@ -107,4 +116,4 @@ Un `firebase deploy` sin `--only` publica ambos sitios **y** las reglas.
 - Reserva por parte de socios (requiere decidir: cuentas de socios, confirmación, pagos).
 - Vínculo con el marcador: asociar cada cancha del club con una cancha de `/canchas` del
   marcador para abrir el partido desde la reserva.
-- Los datos de `detalle` son datos personales (Ley 21.719): definir retención y aviso de privacidad.
+- Los datos de `detalle` y `clientes` son datos personales (Ley 21.719): definir retención y aviso de privacidad.

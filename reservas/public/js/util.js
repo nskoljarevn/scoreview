@@ -84,3 +84,12 @@ export function slug(s) {
   return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 30);
 }
+
+// Texto normalizado para comparar nombres: sin tildes, minúsculas, espacios simples
+export const normTxt = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .toLowerCase().replace(/\s+/g, " ").trim();
+
+// ID del cliente en reservas/clientes/{club}: derivado del nombre, así
+// "Juan Pérez" y "juan perez" son el mismo cliente.
+export const claveCliente = nombre =>
+  normTxt(nombre).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");

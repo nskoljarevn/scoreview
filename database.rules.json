@@ -170,9 +170,32 @@
                 "telefono": { ".validate": "newData.isString() && newData.val().length <= 30" },
                 "email":    { ".validate": "newData.isString() && newData.val().length <= 120" },
                 "notas":    { ".validate": "newData.isString() && newData.val().length <= 500" },
+                "jugadores": {
+                  "$i": {
+                    ".validate": "$i.matches(/^[0-2]$/) && newData.hasChildren(['nombre'])",
+                    "nombre":   { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+                    "telefono": { ".validate": "newData.isString() && newData.val().length <= 30" },
+                    "$otro":    { ".validate": false }
+                  }
+                },
                 "$otro":    { ".validate": false }
               }
             }
+          }
+        }
+      },
+
+      "clientes": {
+        "$club": {
+          ".read": "auth != null && (root.child('reservas/admins/' + $club + '/' + auth.uid).val() === true || root.child('reservas/superadmins/' + auth.uid).val() === true)",
+          "$cliente": {
+            ".write": "auth != null && (root.child('reservas/admins/' + $club + '/' + auth.uid).val() === true || root.child('reservas/superadmins/' + auth.uid).val() === true)",
+            ".validate": "$cliente.matches(/^[a-z0-9-]{1,60}$/) && newData.hasChildren(['nombre', 'actualizado'])",
+            "nombre":      { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+            "telefono":    { ".validate": "newData.isString() && newData.val().length <= 30" },
+            "email":       { ".validate": "newData.isString() && newData.val().length <= 120" },
+            "actualizado": { ".validate": "newData.isNumber()" },
+            "$otro":       { ".validate": false }
           }
         }
       }
