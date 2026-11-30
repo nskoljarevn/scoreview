@@ -1,8 +1,13 @@
 {
   "scripts": {
-    "start": "servor public index.html 8080 --reload --static"
+    "start": "servor public index.html 8080 --reload --static",
+    "test:reglas": "firebase emulators:exec --only database --project demo-reservas \"node reservas/test/reglas.test.mjs\""
   },
   "dependencies": {
     "servor": "^4.0.2"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.10.0"
   }
 }

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reservas de canchas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/reservas.css">
+</head>
+<body>
+<header class="barra"><span class="club-nombre">Reservas de canchas</span></header>
+<div class="centro">
+  <div class="tarjeta">
+    <h1>Clubes</h1>
+    <p>Elige el club para administrar su agenda.</p>
+    <div class="lista-clubes" id="lista"><p class="usuario">Cargando…</p></div>
+  </div>
+</div>
+<script type="module">
+import { db, RAIZ } from "/js/firebase.js";
+import { ref, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { esc } from "/js/util.js";
+
+// Si alguien entra a /{club} sin /admin, lo mandamos a la administración del club
+const seg = location.pathname.split("/").filter(Boolean);
+if (seg.length === 1 && /^[a-z0-9-]{2,40}$/i.test(seg[0])) {
+  location.replace(`/${seg[0].toLowerCase()}/admin`);
+}
+
+const snap = await get(ref(db, `${RAIZ}/clubes`)).catch(() => null);
+const clubes = Object.entries(snap?.val() ?? {}).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre, "es"));
+document.getElementById("lista").innerHTML = clubes.length
+  ? clubes.map(([id, c]) => `<a href="/${esc(id)}/admin" style="--acento:${esc(c.color ?? "#1a4fa0")}">
+      ${esc(c.nombre)} <small>${Object.values(c.canchas ?? {}).filter(x => x.activa !== false).length} canchas</small></a>`).join("")
+  : `<p class="usuario">No hay clubes configurados.</p>`;
+</script>
+</body>
+</html>
